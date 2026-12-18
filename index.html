@@ -1393,6 +1393,7 @@ async function iniciarConferencia() {
 // --- 3. CARREGAMENTO INICIAL (EXTRAÍDO PARA FUNÇÃO NOMEADA) ---
 // --- 3. CARREGAMENTO INICIAL (EXTRAÍDO PARA FUNÇÃO NOMEADA) ---
 async function carregarDadosIniciais() {
+	if (!urlSheets || urlSheets.trim() === "") return; // 🛡️ Evita fetch em URL vazia antes da seleção da UF
     try {
         // 1. Tenta capturar a transportadora ativa do campo da tela principal
         let valorTransp = document.getElementById('transp') ? document.getElementById('transp').value : "";
@@ -1445,9 +1446,10 @@ async function carregarDadosIniciais() {
 
 
 // Faz o carregamento automático quando a página abre
-window.onload = carregarDadosIniciais;
+//window.onload = carregarDadosIniciais;
 
     // Carregar Transportadoras
+	/*
     fetch(urlSheets + "?action=getTransportadoras")
         .then(res => res.json())
         .then(lista => {
@@ -1459,7 +1461,7 @@ window.onload = carregarDadosIniciais;
                 if (el) el.innerHTML = optionsHtml;
             });
         });
-//};
+//}; */
 
 // --- 4. ROTINA DE LOGIN E CADASTRO ---
 // --- FUNÇÃO DE LOGIN COM SPINNER, VALIDAÇÃO DE TRANSPORTADORA E CASE-INSENSITIVE TOTAL ---
