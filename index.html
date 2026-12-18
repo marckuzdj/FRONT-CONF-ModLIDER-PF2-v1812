@@ -641,7 +641,7 @@
     </div>
 
     <!-- Botão de Confirmação Roxo Rígido -->
-    <button id="btnConfirmarUfConf" style="width: 100%; padding: 14px; background: #8A05BE; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#7004A2'" onmouseout="this.style.background='#8A05BE'">
+    <button id="btnConfirmarUfConf" onclick="confirmarRegiao_Lab()" style="width: 100%; padding: 14px; background: #8A05BE; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#7004A2'" onmouseout="this.style.background='#8A05BE'">
       Confirmar Região
     </button>
 
@@ -921,7 +921,7 @@
             <canvas id="canvasAssinatura" width="300" height="150" style="border: 2px solid #000; background: #fff; border-radius: 8px; touch-action: none;"></canvas>
             <button class="link-sec" style="border:none; background:none; width:100%" onclick="limparAssinatura()">Limpar Assinatura</button>
         </div>
-  <!--  </div>	-->
+  </div>
 
 		<!-- 🧪 BLOCO DE AUDITORIA ÚNICA (MODO LABORATÓRIO) -->
 		<div id="bloco-auditoria-lab" class="hidden" style="margin-top: 15px; border-top: 2px dashed #e0e0e0; padding-top: 15px;">
@@ -5534,7 +5534,27 @@ function resetarAuditoria_Lab(limparSelectRomaneio = true) {
   const statusInfo = document.getElementById("status-info");
   if (statusInfo) statusInfo.style.display = "none";
 }
-       
+
+function confirmarRegiao_Lab() {
+  const select = document.getElementById('selecaoUfConf');
+  const modal = document.getElementById('modalUfConf');
+  if (!select || select.value === "") {
+    return alert("Por favor, selecione uma UF válida para continuar.");
+  }
+
+  UF_SELECIONADA_CONF = select.value;
+  urlSheets = SCRIPTS_POR_UF[UF_SELECIONADA_CONF];
+
+  if (!urlSheets) {
+    return alert("⚠️ Erro: Link do servidor não configurado para a região: " + UF_SELECIONADA_CONF);
+  }
+
+  if (modal) modal.style.display = 'none';
+  console.log("✅ [LAB] UF definida:", UF_SELECIONADA_CONF, "->", urlSheets);
+}
+
+
+	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
 <div id="modalDetalhesRomaneio" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box;">
