@@ -721,16 +721,16 @@
         <input type="password" id="login-pass" placeholder="••••••••" style="width: 100%; padding: 12px 16px; border: 1px solid #D1D1D6; border-radius: 10px; font-size: 1rem; color: #1C1C1E; box-sizing: border-box; outline: none; background-color: #FFFFFF;" onfocus="this.style.borderColor='#8A05BE';">
     </div>
     
-    <!-- Campo: Transportadora -->
+    <!-- Campo: Transportadora
     <div style="margin-bottom: 2rem; display: flex; flex-direction: column; gap: 0.5rem;">
         <label style="color: #8A05BE; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Transportadora</label>
         <select id="login-transp" style="width: 100%; padding: 12px 16px; border: 1px solid #D1D1D6; border-radius: 10px; font-size: 1rem; color: #1C1C1E; box-sizing: border-box; outline: none; background-color: #FFFFFF; appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns=\'http://w3.org\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%231C1C1E\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'></polyline></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;">
             <option value="">Selecione a Transportadora...</option>
         </select>
-    </div>
+    </div>  -->
     
     <!-- Botão "Entrar" em Formato Pílula -->
-    <button class="btn btn-primary" onclick="validarAcessoCompleto()" style="width: 100%; background-color: #8A05BE; color: #FFFFFF; border: none; padding: 14px; border-radius: 50px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background-color 0.2s ease; box-sizing: border-box; margin-bottom: 1.5rem;" onmouseover="this.style.backgroundColor='#71049B';" onmouseout="this.style.backgroundColor='#8A05BE';">Entrar</button> 
+    <button class="btn btn-primary" onclick="validarAcessoCompleto_Lab()" style="width: 100%; background-color: #8A05BE; color: #FFFFFF; border: none; padding: 14px; border-radius: 50px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background-color 0.2s ease; box-sizing: border-box; margin-bottom: 1.5rem;" onmouseover="this.style.backgroundColor='#71049B';" onmouseout="this.style.backgroundColor='#8A05BE';">Entrar</button> 
    
     <!-- Links Inferiores Alinhados lado a lado nas extremidades -->
     <div style="display: flex; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; font-size: 0.85rem; font-weight: 600;">
@@ -811,13 +811,20 @@
         <label>Conferente</label>
         <input type="text" id="usuario" readonly style="background: #f0f2f5;"> 
 
+	   <!-- 🧪 FILTRO DE TRANSPORTADORA DA UF (AUDITOR ÚNICO) -->
+		<div id="bloco-filtro-transp-lab" style="margin-bottom: 12px;">
+		  <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">TRANSPORTADORA:</label>
+		  <select id="lab-filtro-transp" onchange="filtrarRomaneiosPorTransportadora_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0;">
+		    <option value="">Todas as Transportadoras...</option>
+		  </select>
+		</div>
         
         <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">ROMANEIO</label>
         <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 15px;">
-            <select id="romaneio" onchange="atualizarDadosExtras()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
+            <select id="romaneio" onchange="atualizarDadosExtras_Lab()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
                 <option value="">Selecione um Romaneio...</option>
             </select>
-            <button type="button" id="btn-sync-romaneios" onclick="forcarUpdateLista()" 
+            <button type="button" id="btn-sync-romaneios" onclick="forcarUpdateLista_Lab()" 
                     style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                 <span id="icon-sync" style="font-size: 18px;">🔄</span>
             </button>
@@ -844,6 +851,7 @@
             <div><label>Total Volumes</label><input type="text" id="total_volumes" readonly style="background: #f0f2f5;"></div>
         </div>
 
+	   <div id="bloco-conferencia-legado" style="display: none !important;">
         <!-- ========================================================================= -->
         <!-- ⚡ CHAVE SELETORA: ULTRA PERFORMANCE (MODO HÍBRIDO COM ESTILO INLINE) -->
         <!-- ========================================================================= -->
@@ -913,6 +921,79 @@
             <canvas id="canvasAssinatura" width="300" height="150" style="border: 2px solid #000; background: #fff; border-radius: 8px; touch-action: none;"></canvas>
             <button class="link-sec" style="border:none; background:none; width:100%" onclick="limparAssinatura()">Limpar Assinatura</button>
         </div>
+   </div>	
+
+		<!-- 🧪 BLOCO DE AUDITORIA ÚNICA (MODO LABORATÓRIO) -->
+		<div id="bloco-auditoria-lab" class="hidden" style="margin-top: 15px; border-top: 2px dashed #e0e0e0; padding-top: 15px;">
+		
+		  <!-- 1. Aceite da Conferência Física -->
+		  <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 12px; margin-bottom: 15px; display: flex; align-items: flex-start; gap: 10px;">
+		    <input type="checkbox" id="lab-chk-conferencia" style="width: 22px; height: 22px; margin: 2px 0 0 0; accent-color: var(--nu-purple); cursor: pointer;">
+		    <label for="lab-chk-conferencia" style="font-size: 12px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
+		      Confirmo que conferi fisicamente todas as caixas e volumes deste romaneio contra a relação impressa / detalhes acima.
+		    </label>
+		  </div>
+		
+		  <!-- 2. Upload 1: Cópia do Romaneio Assinado (Obrigatório) -->
+		  <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 12px; margin-bottom: 15px;">
+		    <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px; margin-bottom: 8px;">
+		      1. Cópia do Romaneio Assinado (Fotos ou PDF) <span style="color: var(--error);">*</span>
+		    </label>
+		    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+		      <button type="button" onclick="document.getElementById('lab-cam-romaneio').click()" style="padding: 10px; background: var(--nu-purple); color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;">
+		        📷 Tirar Foto
+		      </button>
+		      <button type="button" onclick="document.getElementById('lab-file-romaneio').click()" style="padding: 10px; background: #f3e8ff; color: var(--nu-purple); border: 1px solid var(--nu-purple); border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;">
+		        📁 Anexar PDF / Galeria
+		      </button>
+		    </div>
+		    <input type="file" id="lab-cam-romaneio" accept="image/*" capture="environment" style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
+		    <input type="file" id="lab-file-romaneio" accept="image/*,application/pdf" multiple style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
+		    <div id="lab-lista-romaneio" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
+		  </div>
+		
+		  <!-- 3. Dados da Coleta na Doca -->
+		  <div class="grid-info" style="margin-bottom: 10px;">
+		    <div>
+		      <label>Nome do Motorista <span style="color: var(--error);">*</span></label>
+		      <input type="text" id="lab-motorista" placeholder="Nome completo..." style="margin-bottom: 0; text-transform: uppercase;">
+		    </div>
+		    <div>
+		      <label>Data da Coleta <span style="color: var(--error);">*</span></label>
+		      <input type="date" id="lab-data-coleta" style="margin-bottom: 0;">
+		    </div>
+		  </div>
+		
+		  <!-- 4. Observações Manuais -->
+		  <div style="margin-bottom: 15px;">
+		    <label>Observações (Opcional)</label>
+		    <textarea id="lab-obs" rows="2" placeholder="Insira observações ou ressalvas da coleta..." style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 12px; font-size: 14px; font-family: inherit; box-sizing: border-box;"></textarea>
+		  </div>
+		
+		  <!-- 5. Upload 2: Evidências de Anomalias (Opcional) -->
+		  <div style="background: #fafafa; border: 1px dashed #ccc; border-radius: 12px; padding: 12px; margin-bottom: 18px;">
+		    <label style="color: #555; font-weight: bold; font-size: 11px; margin-bottom: 8px;">
+		      2. Evidências de Anomalias / Avarias (Opcional)
+		    </label>
+		    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+		      <button type="button" onclick="document.getElementById('lab-cam-evidencia').click()" style="padding: 8px; background: #6c757d; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;">
+		        📷 Foto Anomalia
+		      </button>
+		      <button type="button" onclick="document.getElementById('lab-file-evidencia').click()" style="padding: 8px; background: white; color: #555; border: 1px solid #ccc; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;">
+		        📁 Anexar Arquivo
+		      </button>
+		    </div>
+		    <input type="file" id="lab-cam-evidencia" accept="image/*" capture="environment" style="display: none;" onchange="adicionarArquivos_Lab(this, 'evidencia')">
+		    <input type="file" id="lab-file-evidencia" accept="image/*,application/pdf" multiple style="display: none;" onchange="adicionarArquivos_Lab(this, 'evidencia')">
+		    <div id="lab-lista-evidencia" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
+		  </div>
+		
+		  <!-- 6. Botão Finalizar Auditoria -->
+		  <button type="button" id="btnFinalizarAuditoriaLab" class="btn btn-primary" onclick="finalizarAuditoria_Lab()">
+		    ✅ Finalizar Auditoria
+		  </button>
+		</div>
+	   
     </div>
 
     <!-- TELA DE INTERCORRÊNCIA (STAND BY) -->
@@ -5056,8 +5137,402 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 });
 
-	
-        
+	// =========================================================================
+// 🧪 MOTOR PARALELO DO LABORATÓRIO DE AUDITORIA ÚNICA (ZERO COLISÃO)
+// =========================================================================
+let labArquivosRomaneio = []; // [{ name, mimeType, base64 }]
+let labArquivosEvidencia = []; // [{ name, mimeType, base64 }]
+
+// 1. Login sem Transportadora + GPS obrigatório
+async function validarAcessoCompleto_Lab() {
+  const container = document.getElementById("screen-login");
+  const btnLogin = container.querySelector(".btn-primary");
+  const textoOriginal = btnLogin.innerHTML;
+
+  const inputEmail = document.getElementById('login-user').value.trim().toLowerCase();
+  const inputPass = document.getElementById('login-pass').value.trim().toLowerCase();
+
+  if (!inputEmail || !inputPass) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    return alert("⚠️ Preencha E-mail e Senha corretamente.");
+  }
+
+  btnLogin.disabled = true;
+  btnLogin.innerHTML = '<div class="spinner"></div> Checando GPS...';
+
+  let gpsOk = false;
+  try {
+    await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
+    });
+    gpsOk = true;
+  } catch (e) {
+    gpsOk = false;
+  }
+
+  if (!gpsOk) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    btnLogin.disabled = false;
+    btnLogin.innerHTML = textoOriginal;
+    return alert("⚠️ Atenção: O acesso à LOCALIZAÇÃO (GPS) é OBRIGATÓRIO para operar na doca.");
+  }
+
+  btnLogin.innerHTML = '<div class="spinner"></div> Autenticando...';
+  const url = `${urlSheets}?action=validarLoginAuditoriaLab&email=${encodeURIComponent(inputEmail)}&senha=${encodeURIComponent(inputPass)}&uf=${encodeURIComponent(UF_SELECIONADA_CONF)}`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.authorized) {
+      if (data.exigirOTP === true || data.exigirOTP === "true") {
+        btnLogin.disabled = false;
+        btnLogin.innerHTML = textoOriginal;
+        alert("🔒 Autenticação OTP necessária para o primeiro acesso à Doca.");
+        const modalOtpEl = document.getElementById('modalOtpConf');
+        if (modalOtpEl) modalOtpEl.style.setProperty('display', 'flex', 'important');
+        return;
+      }
+
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("✅ Bem-vindo(a), " + data.nome);
+      document.getElementById('usuario').value = data.nome;
+
+      await carregarDadosIniciais_Lab();
+      showScreen('screen-main');
+    } else {
+      if (typeof tocarBeep === 'function') tocarBeep('erro');
+      alert(data.error || "❌ Dados incorretos.");
+      btnLogin.disabled = false;
+      btnLogin.innerHTML = textoOriginal;
+    }
+  } catch (err) {
+    alert("🌐 Erro de conexão com o servidor da UF.");
+    btnLogin.disabled = false;
+    btnLogin.innerHTML = textoOriginal;
+  }
+}
+
+// 2. Carrega todos os romaneios da UF e popula o combobox único de Transportadoras
+async function carregarDadosIniciais_Lab() {
+  try {
+    const res = await fetch(`${urlSheets}?action=getRomaneiosAuditoriaLab`);
+    const data = await res.json();
+
+    dadosCompletos = Array.isArray(data) ? data.filter(item => {
+      const interc = (item.Intercorrencia || "").toUpperCase().trim();
+      return interc === "" || !interc.includes("CONCLUÍDO");
+    }) : [];
+
+    const selectTransp = document.getElementById("lab-filtro-transp");
+    if (selectTransp) {
+      const unicas = [...new Set(dadosCompletos.map(r => (r.Transp || "").trim()).filter(Boolean))].sort();
+      selectTransp.innerHTML = '<option value="">Todas as Transportadoras (' + unicas.length + ')</option>' +
+        unicas.map(t => `<option value="${t}">${t}</option>`).join('');
+    }
+
+    filtrarRomaneiosPorTransportadora_Lab();
+  } catch (err) {
+    console.error("Erro ao carregar romaneios Lab:", err);
+  }
+}
+
+function filtrarRomaneiosPorTransportadora_Lab() {
+  const transpEscolhida = (document.getElementById("lab-filtro-transp")?.value || "").trim().toUpperCase();
+  const selectRom = document.getElementById("romaneio");
+  resetarAuditoria_Lab(false);
+
+  if (!selectRom) return;
+  const listaFiltrada = transpEscolhida === ""
+    ? dadosCompletos
+    : dadosCompletos.filter(r => (r.Transp || "").trim().toUpperCase() === transpEscolhida);
+
+  selectRom.innerHTML = '<option value="">Selecione um Romaneio (' + listaFiltrada.length + ')...</option>';
+  listaFiltrada.forEach(item => {
+    const opt = document.createElement("option");
+    opt.value = item.Romaneio;
+    opt.textContent = transpEscolhida === "" ? `${item.Romaneio} — ${item.Transp}` : item.Romaneio;
+    selectRom.appendChild(opt);
+  });
+}
+
+async function forcarUpdateLista_Lab() {
+  const btn = document.getElementById("btn-sync-romaneios");
+  const icon = document.getElementById("icon-sync");
+  if (btn) btn.disabled = true;
+  if (icon) icon.innerText = "⏳";
+  try {
+    await carregarDadosIniciais_Lab();
+  } finally {
+    if (btn) btn.disabled = false;
+    if (icon) icon.innerText = "🔄";
+  }
+}
+
+// 3. Seleção e Validação de Token do Romaneio (Mantendo fluxo original até o Token)
+async function atualizarDadosExtras_Lab() {
+  const selectRomaneio = document.getElementById("romaneio");
+  const selectedId = selectRomaneio.value;
+  const statusInfo = document.getElementById("status-info");
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+
+  resetarAuditoria_Lab(false);
+  const info = dadosCompletos.find(r => r.Romaneio === selectedId);
+  if (!info) return;
+
+  const tokenUsuario = prompt("Por favor, insira o TOKEN de CONFERÊNCIA para este Romaneio:");
+  if (tokenUsuario === null || tokenUsuario.trim() === "") {
+    alert("⚠️ Token não informado! Acesso negado.");
+    selectRomaneio.value = "";
+    return;
+  }
+
+  if (statusInfo) {
+    statusInfo.innerText = "⏳ Validando token de segurança...";
+    statusInfo.style.background = "#fff3cd";
+    statusInfo.style.display = "block";
+  }
+
+  try {
+    const urlCheck = `${urlSheets}?action=validarTokenRomaneio&romaneio=${encodeURIComponent(selectedId)}&token=${encodeURIComponent(tokenUsuario.trim())}`;
+    const resCheck = await fetch(urlCheck);
+    const dataCheck = await resCheck.json();
+
+    if (!dataCheck.valido) {
+      alert("❌ Token incorreto! Acesso negado ao Romaneio.");
+      selectRomaneio.value = "";
+      if (statusInfo) statusInfo.style.display = "none";
+      return;
+    }
+
+    const valorToken3 = (dataCheck.token3 !== undefined ? dataCheck.token3 : "").toString().trim();
+    if (valorToken3 === "0") {
+      alert("Romaneio Retido - Utilize o novo token emitido pelo Operador Logístico.");
+      selectRomaneio.value = "";
+      if (statusInfo) statusInfo.style.display = "none";
+      return;
+    }
+
+    if (dataCheck.retido && typeof exibirModalRetido === 'function') {
+      exibirModalRetido(dataCheck.intercorrencia);
+    }
+
+    // Exibe link Detalhes do Romaneio e preenche cabeçalho
+    const lkDet = document.getElementById('lnkDetalhesRomaneio');
+    if (lkDet) lkDet.style.display = 'inline-block';
+
+    document.getElementById("campo_operador").value = info.Operador || "";
+    document.getElementById("transp").value = info.Transp || "";
+    document.getElementById("total_pedidos").value = parseInt(info.TTPedidos) || 0;
+    document.getElementById("total_volumes").value = info.TTvols || 0;
+
+    // Pré-preenche data de coleta com hoje (YYYY-MM-DD) no calendário portátil
+    const inputData = document.getElementById("lab-data-coleta");
+    if (inputData) {
+      const hoje = new Date();
+      const yyyy = hoje.getFullYear();
+      const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoje.getDate()).padStart(2, '0');
+      inputData.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    if (statusInfo) {
+      statusInfo.innerText = "✅ Romaneio liberado para Auditoria Física.";
+      statusInfo.style.background = "#d4edda";
+    }
+
+    if (blocoLab) blocoLab.classList.remove("hidden");
+  } catch (err) {
+    alert("🌐 Erro de comunicação ao validar token.");
+    selectRomaneio.value = "";
+    if (statusInfo) statusInfo.style.display = "none";
+  }
+}
+
+// 4. Processamento e Compressão de Imagens / Leitura de PDF
+async function adicionarArquivos_Lab(inputEl, tipo) {
+  if (!inputEl.files || inputEl.files.length === 0) return;
+  const listaAlvo = tipo === 'romaneio' ? labArquivosRomaneio : labArquivosEvidencia;
+
+  for (let i = 0; i < inputEl.files.length; i++) {
+    const file = inputEl.files[i];
+    if (file.type.startsWith("image/")) {
+      const base64Comprimido = await comprimirImagemCanvas_Lab(file, 1280, 0.75);
+      listaAlvo.push({ name: file.name, mimeType: "image/jpeg", base64: base64Comprimido });
+    } else if (file.type === "application/pdf") {
+      const base64Pdf = await lerArquivoBase64_Lab(file);
+      listaAlvo.push({ name: file.name, mimeType: "application/pdf", base64: base64Pdf });
+    } else {
+      alert("⚠️ Formato não suportado: " + file.name + ". Use Imagens ou PDF.");
+    }
+  }
+
+  inputEl.value = "";
+  renderizarListaArquivos_Lab(tipo);
+}
+
+function comprimirImagemCanvas_Lab(file, maxWidth, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(dataUrl.split(",")[1]);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function lerArquivoBase64_Lab(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderizarListaArquivos_Lab(tipo) {
+  const listaAlvo = tipo === 'romaneio' ? labArquivosRomaneio : labArquivosEvidencia;
+  const container = document.getElementById(tipo === 'romaneio' ? "lab-lista-romaneio" : "lab-lista-evidencia");
+  if (!container) return;
+
+  container.innerHTML = listaAlvo.map((arq, idx) => `
+    <div style="display: flex; justify-content: space-between; align-items: center; background: #f1f3f5; padding: 6px 10px; border-radius: 6px; font-size: 12px;">
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%;">
+        ${arq.mimeType.includes("pdf") ? "📄" : "🖼️"} ${arq.name}
+      </span>
+      <button type="button" onclick="removerArquivo_Lab('${tipo}', ${idx})" style="background: none; border: none; color: var(--error); font-weight: bold; cursor: pointer;">✕</button>
+    </div>
+  `).join("");
+}
+
+function removerArquivo_Lab(tipo, index) {
+  if (tipo === 'romaneio') labArquivosRomaneio.splice(index, 1);
+  else labArquivosEvidencia.splice(index, 1);
+  renderizarListaArquivos_Lab(tipo);
+}
+
+// 5. Envio Final da Auditoria 100% (Sem assinatura em tela e sem modal de ocorrência pós-envio)
+async function finalizarAuditoria_Lab() {
+  if (enviandoDados) return;
+
+  const romaneioVal = document.getElementById("romaneio").value;
+  const chkConferencia = document.getElementById("lab-chk-conferencia").checked;
+  const motorista = document.getElementById("lab-motorista").value.trim().toUpperCase();
+  const dataColetaRaw = document.getElementById("lab-data-coleta").value;
+  const obsManual = document.getElementById("lab-obs").value.trim();
+  const btn = document.getElementById("btnFinalizarAuditoriaLab");
+
+  if (!romaneioVal) return alert("⚠️ Selecione um romaneio primeiro!");
+  if (!chkConferencia) return alert("⚠️ Marque a confirmação de conferência física das caixas e volumes!");
+  if (labArquivosRomaneio.length === 0) return alert("⚠️ Anexe ao menos 1 foto ou PDF da cópia do romaneio assinado!");
+  if (!motorista) return alert("⚠️ Informe o Nome do Motorista responsável pela coleta!");
+  if (!dataColetaRaw) return alert("⚠️ Selecione a Data da Coleta no calendário!");
+
+  // Formata YYYY-MM-DD para DD/MM/YYYY
+  const partesData = dataColetaRaw.split("-");
+  const dataColetaBR = partesData.length === 3 ? `${partesData[2]}/${partesData[1]}/${partesData[0]}` : dataColetaRaw;
+
+  enviandoDados = true;
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Capturando GPS...';
+
+  let geoAtual = "0,0";
+  try {
+    const pos = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+    });
+    geoAtual = `${pos.coords.latitude},${pos.coords.longitude}`;
+  } catch (errGps) {
+    enviandoDados = false;
+    btn.disabled = false;
+    btn.innerHTML = "✅ Finalizar Auditoria";
+    return alert("⚠️ Falha ao capturar Geolocalização. Ative o GPS do aparelho e tente novamente.");
+  }
+
+  btn.innerHTML = '<div class="spinner"></div> Enviando Arquivos e Dados...';
+
+  const payload = {
+    action: "finalizarAuditoriaLab",
+    romaneio: romaneioVal,
+    usuario: document.getElementById("usuario").value,
+    uf: UF_SELECIONADA_CONF,
+    motorista: motorista,
+    data_coleta: dataColetaBR,
+    obs_manual: obsManual,
+    geo: geoAtual,
+    arquivos_romaneio: JSON.stringify(labArquivosRomaneio),
+    arquivos_evidencia: JSON.stringify(labArquivosEvidencia)
+  };
+
+  const formParams = new URLSearchParams();
+  Object.keys(payload).forEach(k => formParams.append(k, payload[k]));
+
+  try {
+    const response = await fetch(urlSheets, {
+      method: "POST",
+      body: formParams,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }
+    });
+    const result = await response.json();
+
+    if (result && result.success) {
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("🎉 " + (result.message || "Auditoria 100% finalizada com sucesso!"));
+      resetarAuditoria_Lab(true);
+      await carregarDadosIniciais_Lab();
+    } else {
+      throw new Error(result.error || "Erro desconhecido no servidor.");
+    }
+  } catch (err) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("❌ Falha ao finalizar auditoria: " + err.message);
+  } finally {
+    enviandoDados = false;
+    btn.disabled = false;
+    btn.innerHTML = "✅ Finalizar Auditoria";
+  }
+}
+
+function resetarAuditoria_Lab(limparSelectRomaneio = true) {
+  labArquivosRomaneio = [];
+  labArquivosEvidencia = [];
+  renderizarListaArquivos_Lab('romaneio');
+  renderizarListaArquivos_Lab('evidencia');
+
+  if (document.getElementById("lab-chk-conferencia")) document.getElementById("lab-chk-conferencia").checked = false;
+  if (document.getElementById("lab-motorista")) document.getElementById("lab-motorista").value = "";
+  if (document.getElementById("lab-data-coleta")) document.getElementById("lab-data-coleta").value = "";
+  if (document.getElementById("lab-obs")) document.getElementById("lab-obs").value = "";
+
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+  if (blocoLab) blocoLab.classList.add("hidden");
+
+  if (limparSelectRomaneio && document.getElementById("romaneio")) {
+    document.getElementById("romaneio").value = "";
+  }
+  if (typeof limparCamposExtras === 'function') limparCamposExtras();
+  const statusInfo = document.getElementById("status-info");
+  if (statusInfo) statusInfo.style.display = "none";
+}
+       
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
 <div id="modalDetalhesRomaneio" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box;">
