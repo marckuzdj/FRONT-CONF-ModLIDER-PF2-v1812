@@ -988,56 +988,6 @@
         </div>
   </div>
 
-    <!-- 1. TOPO: CONFERENTE + 3 COMBOS EM CASCATA (2 Colunas no Desktop / 1 no Mobile) -->
-    <div class="lab-grid-topo" style="margin-bottom: 10px;">
-      <div>
-        <label>Conferente / Auditor</label>
-        <input type="text" id="usuario" readonly style="background: #f0f2f5; margin-bottom: 0;">
-      </div>
-
-      <div id="bloco-filtro-op-lab">
-        <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">1. OPERADOR:</label>
-        <select id="lab-filtro-operador" onchange="filtrarTransportadorasPorOperador_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0; background-color: #ffffff;">
-          <option value="">Carregando Operadores...</option>
-        </select>
-      </div>
-
-      <div id="bloco-filtro-transp-lab">
-        <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">2. TRANSPORTADORA:</label>
-        <select id="lab-filtro-transp" disabled onchange="filtrarRomaneiosPorTransportadora_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0; background-color: #f0f2f5; cursor: not-allowed;">
-          <option value="">Selecione o Operador primeiro...</option>
-        </select>
-      </div>
-
-      <div>
-        <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">3. ROMANEIO:</label>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <select id="romaneio" disabled onchange="atualizarDadosExtras_Lab()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0; background-color: #f0f2f5; cursor: not-allowed;">
-            <option value="">Selecione a Transportadora primeiro...</option>
-          </select>
-          <button type="button" id="btn-sync-romaneios" onclick="forcarUpdateLista_Lab()" title="Atualizar listas" style="width: 48px; height: 50px; display: flex; align-items: center; justify-content: center; background: white; border: 1px solid #ccc; border-radius: 12px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-shrink: 0;">
-            <span id="icon-sync" style="font-size: 18px;">🔄</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Link Detalhes do Romaneio -->
-    <div style="margin: 6px 0 14px 2px;">
-      <a id="lnkDetalhesRomaneio" href="javascript:void(0);" onclick="abrirModalDetalhesRomaneio()"
-         style="display: none; font-size: 13px; color: #660099; font-weight: bold; text-decoration: none; border-bottom: 1px dashed #660099; letter-spacing: 0.3px;">
-        🔎 Detalhes do Romaneio (Conferir Pedidos x Volumes)...
-      </a>
-    </div>
-
-    <!-- 2. RESUMO DO ROMANEIO (4 Cards em linha no Desktop / 2x2 no Mobile) -->
-    <div class="lab-grid-resumo-4">
-      <div><label>Transportadora</label><input type="text" id="transp" readonly style="background: #f0f2f5; margin-bottom: 0;"></div>
-      <div><label>Operador</label><input type="text" id="campo_operador" readonly style="background: #f0f2f5; margin-bottom: 0;"></div>
-      <div><label>Total Pedidos</label><input type="text" id="total_pedidos" readonly style="background: #f0f2f5; margin-bottom: 0; font-weight: bold; color: var(--nu-purple);"></div>
-      <div><label>Total Volumes</label><input type="text" id="total_volumes" readonly style="background: #f0f2f5; margin-bottom: 0; font-weight: bold; color: var(--nu-purple);"></div>
-    </div>
-
     <!-- Mantenha aqui a sua div oculta #bloco-conferencia-legado intacta -->
 
     <!-- 3. PAINEL DE AUDITORIA ÚNICA (2 Colunas lado a lado no Desktop) -->
