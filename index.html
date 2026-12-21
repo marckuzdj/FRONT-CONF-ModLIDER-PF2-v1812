@@ -1023,12 +1023,13 @@
 
     <!-- 3. PAINEL DE AUDITORIA ÚNICA (2 Colunas lado a lado no Desktop) -->
     <div id="bloco-auditoria-lab" class="hidden" style="margin-top: 18px; border-top: 2px dashed #e0e0e0; padding-top: 18px;">
+		
       <div class="lab-grid-corpo">
 
-        <!-- COLUNA ESQUERDA: Conferência Física + Cópia do Romaneio Assinado -->
+        <!-- COLUNA ESQUERDA: Conferência Física (SIM/NÃO) -->
         <div>
           <!-- Opção 1: Aceite (SIM) -->
-          <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 14px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 12px;">
+          <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
             <input type="checkbox" id="lab-chk-conferencia" onchange="alternarCheckboxesAuditoria_Lab('sim')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #2b9348; cursor: pointer; flex-shrink: 0;">
             <label for="lab-chk-conferencia" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
               <strong style="color: #2b9348; font-weight: 800; text-transform: uppercase;">SIM</strong>, confirmo que conferi fisicamente todas as caixas e volumes deste romaneio contra a relação impressa e detalhes acima.
@@ -1036,32 +1037,15 @@
           </div>
 
           <!-- Opção 2: Recusa / Inconsistência (NÃO) -->
-          <div style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 12px; padding: 14px; margin-bottom: 15px; display: flex; align-items: flex-start; gap: 12px;">
+          <div style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
             <input type="checkbox" id="lab-chk-recusa" onchange="alternarCheckboxesAuditoria_Lab('nao')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #e63946; cursor: pointer; flex-shrink: 0;">
             <label for="lab-chk-recusa" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
               <strong style="color: #e63946; font-weight: 800; text-transform: uppercase;">NÃO</strong>, o romaneio possui inconsistências e precisa ser retificado.
             </label>
           </div>
-
-          <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 14px;">
-            <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px; margin-bottom: 10px;">
-              1. Cópia do Romaneio Assinado (Fotos ou PDF) <span style="color: var(--error);">*</span>
-            </label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <button type="button" onclick="document.getElementById('lab-cam-romaneio').click()" style="padding: 12px; background: var(--nu-purple); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">
-                📷 Tirar Foto
-              </button>
-              <button type="button" onclick="document.getElementById('lab-file-romaneio').click()" style="padding: 12px; background: #f3e8ff; color: var(--nu-purple); border: 1px solid var(--nu-purple); border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">
-                📁 PDF / Galeria
-              </button>
-            </div>
-            <input type="file" id="lab-cam-romaneio" accept="image/*" capture="environment" style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
-            <input type="file" id="lab-file-romaneio" accept="image/*,application/pdf" multiple style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
-            <div id="lab-lista-romaneio" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
-          </div>
         </div>
 
-        <!-- COLUNA DIREITA: Motorista, Data da Coleta, Observações e Evidências -->
+        <!-- COLUNA DIREITA: Motorista, Data da Coleta, Observações + Cópia do Romaneio Assinado -->
         <div>
           <div class="grid-info" style="margin-bottom: 12px;">
             <div>
@@ -1079,21 +1063,22 @@
             <textarea id="lab-obs" rows="3" placeholder="Insira observações ou ressalvas da coleta..." style="width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 12px; font-size: 15px; font-family: inherit; box-sizing: border-box;"></textarea>
           </div>
 
-          <div style="background: #fafafa; border: 1px dashed #ccc; border-radius: 12px; padding: 14px;">
-            <label style="color: #555; font-weight: bold; font-size: 11px; margin-bottom: 8px;">
-              2. Evidências de Anomalias / Avarias (Opcional)
+          <!-- Bloco Cópia do Romaneio Assinado (Agora na Coluna Direita) -->
+          <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 14px;">
+            <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px; margin-bottom: 10px;">
+              1. Cópia do Romaneio Assinado (Fotos ou PDF) <span style="color: var(--error);">*</span>
             </label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <button type="button" onclick="document.getElementById('lab-cam-evidencia').click()" style="padding: 10px; background: #6c757d; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 12px; cursor: pointer;">
-                📷 Foto Anomalia
+              <button type="button" onclick="document.getElementById('lab-cam-romaneio').click()" style="padding: 12px; background: var(--nu-purple); color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">
+                📷 Tirar Foto
               </button>
-              <button type="button" onclick="document.getElementById('lab-file-evidencia').click()" style="padding: 10px; background: white; color: #555; border: 1px solid #ccc; border-radius: 10px; font-weight: bold; font-size: 12px; cursor: pointer;">
-                📁 Anexar Arquivo
+              <button type="button" onclick="document.getElementById('lab-file-romaneio').click()" style="padding: 12px; background: #f3e8ff; color: var(--nu-purple); border: 1px solid var(--nu-purple); border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer;">
+                📁 PDF / Galeria
               </button>
             </div>
-            <input type="file" id="lab-cam-evidencia" accept="image/*" capture="environment" style="display: none;" onchange="adicionarArquivos_Lab(this, 'evidencia')">
-            <input type="file" id="lab-file-evidencia" accept="image/*,application/pdf" multiple style="display: none;" onchange="adicionarArquivos_Lab(this, 'evidencia')">
-            <div id="lab-lista-evidencia" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
+            <input type="file" id="lab-cam-romaneio" accept="image/*" capture="environment" style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
+            <input type="file" id="lab-file-romaneio" accept="image/*,application/pdf" multiple style="display: none;" onchange="adicionarArquivos_Lab(this, 'romaneio')">
+            <div id="lab-lista-romaneio" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;"></div>
           </div>
         </div>
 
