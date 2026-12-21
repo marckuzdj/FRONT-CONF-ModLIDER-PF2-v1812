@@ -5390,98 +5390,7 @@ function filtrarRomaneiosPorTransportadora_Lab() {
 
 
 
-async function forcarUpdateLista_Lab() {
-  const btn = document.getElementById("btn-sync-romaneios");
-  const icon = document.getElementById("icon-sync");
-  if (btn) btn.disabled = true;
-  if (icon) icon.innerText = "⏳";
-  try {
-    await carregarDadosIniciais_Lab();
-  } finally {
-    if (btn) btn.disabled = false;
-    if (icon) icon.innerText = "🔄";
-  }
-}
 
-// 3. Seleção e Validação de Token do Romaneio (Mantendo fluxo original até o Token)
-async function atualizarDadosExtras_Lab() {
-  const selectRomaneio = document.getElementById("romaneio");
-  const selectedId = selectRomaneio.value;
-  const statusInfo = document.getElementById("status-info");
-  const blocoLab = document.getElementById("bloco-auditoria-lab");
-
-  resetarAuditoria_Lab(false);
-  const info = dadosCompletos.find(r => r.Romaneio === selectedId);
-  if (!info) return;
-
-  const tokenUsuario = prompt("Por favor, insira o TOKEN de CONFERÊNCIA para este Romaneio:");
-  if (tokenUsuario === null || tokenUsuario.trim() === "") {
-    alert("⚠️ Token não informado! Acesso negado.");
-    selectRomaneio.value = "";
-    return;
-  }
-
-  if (statusInfo) {
-    statusInfo.innerText = "⏳ Validando token de segurança...";
-    statusInfo.style.background = "#fff3cd";
-    statusInfo.style.display = "block";
-  }
-
-  try {
-    const urlCheck = `${urlSheets}?action=validarTokenRomaneio&romaneio=${encodeURIComponent(selectedId)}&token=${encodeURIComponent(tokenUsuario.trim())}`;
-    const resCheck = await fetch(urlCheck);
-    const dataCheck = await resCheck.json();
-
-    if (!dataCheck.valido) {
-      alert("❌ Token incorreto! Acesso negado ao Romaneio.");
-      selectRomaneio.value = "";
-      if (statusInfo) statusInfo.style.display = "none";
-      return;
-    }
-
-    const valorToken3 = (dataCheck.token3 !== undefined ? dataCheck.token3 : "").toString().trim();
-    if (valorToken3 === "0") {
-      alert("Romaneio Retido - Utilize o novo token emitido pelo Operador Logístico.");
-      selectRomaneio.value = "";
-      if (statusInfo) statusInfo.style.display = "none";
-      return;
-    }
-
-    if (dataCheck.retido && typeof exibirModalRetido === 'function') {
-      exibirModalRetido(dataCheck.intercorrencia);
-    }
-
-    // Exibe link Detalhes do Romaneio e preenche cabeçalho
-    const lkDet = document.getElementById('lnkDetalhesRomaneio');
-    if (lkDet) lkDet.style.display = 'inline-block';
-
-    document.getElementById("campo_operador").value = info.Operador || "";
-    document.getElementById("transp").value = info.Transp || "";
-    document.getElementById("total_pedidos").value = parseInt(info.TTPedidos) || 0;
-    document.getElementById("total_volumes").value = info.TTvols || 0;
-
-    // Pré-preenche data de coleta com hoje (YYYY-MM-DD) no calendário portátil
-    const inputData = document.getElementById("lab-data-coleta");
-    if (inputData) {
-      const hoje = new Date();
-      const yyyy = hoje.getFullYear();
-      const mm = String(hoje.getMonth() + 1).padStart(2, '0');
-      const dd = String(hoje.getDate()).padStart(2, '0');
-      inputData.value = `${yyyy}-${mm}-${dd}`;
-    }
-
-    if (statusInfo) {
-      statusInfo.innerText = "✅ Romaneio liberado para Auditoria Física.";
-      statusInfo.style.background = "#d4edda";
-    }
-
-    if (blocoLab) blocoLab.classList.remove("hidden");
-  } catch (err) {
-    alert("🌐 Erro de comunicação ao validar token.");
-    selectRomaneio.value = "";
-    if (statusInfo) statusInfo.style.display = "none";
-  }
-}
 
 // 4. Processamento e Compressão de Imagens / Leitura de PDF
 async function adicionarArquivos_Lab(inputEl, tipo) {
@@ -5726,27 +5635,7 @@ async function finalizarAuditoria_Lab() {
   }
 }
 
-function resetarAuditoria_Lab(limparSelectRomaneio = true) {
-  labArquivosRomaneio = [];
-  labArquivosEvidencia = [];
-  renderizarListaArquivos_Lab('romaneio');
-  renderizarListaArquivos_Lab('evidencia');
 
-  if (document.getElementById("lab-chk-conferencia")) document.getElementById("lab-chk-conferencia").checked = false;
-  if (document.getElementById("lab-motorista")) document.getElementById("lab-motorista").value = "";
-  if (document.getElementById("lab-data-coleta")) document.getElementById("lab-data-coleta").value = "";
-  if (document.getElementById("lab-obs")) document.getElementById("lab-obs").value = "";
-
-  const blocoLab = document.getElementById("bloco-auditoria-lab");
-  if (blocoLab) blocoLab.classList.add("hidden");
-
-  if (limparSelectRomaneio && document.getElementById("romaneio")) {
-    document.getElementById("romaneio").value = "";
-  }
-  if (typeof limparCamposExtras === 'function') limparCamposExtras();
-  const statusInfo = document.getElementById("status-info");
-  if (statusInfo) statusInfo.style.display = "none";
-}
 
 function confirmarRegiao_Lab() {
   const select = document.getElementById('selecaoUfConf');
@@ -5766,6 +5655,202 @@ function confirmarRegiao_Lab() {
   console.log("✅ [LAB] UF definida:", UF_SELECIONADA_CONF, "->", urlSheets);
 }
 
+// =========================================================================
+// 🔒 TRAVA DE COMBOS PÓS-TOKEN + BOTÃO CADEADO UNLOCKER (LAB)
+// =========================================================================
+
+function alternarModoBotaoSyncLock_Lab(modoCadeado) {
+  const btn = document.getElementById("btn-sync-romaneios");
+  const icon = document.getElementById("icon-sync");
+  if (!btn || !icon) return;
+
+  if (modoCadeado) {
+    icon.innerText = "🔒";
+    btn.title = "Destravar e limpar para selecionar outro Romaneio";
+    btn.style.backgroundColor = "#fff3cd";
+    btn.style.borderColor = "#ffc107";
+    btn.onclick = function() { destravarSelecao_Lab(); };
+  } else {
+    icon.innerText = "🔄";
+    btn.title = "Atualizar listas";
+    btn.style.backgroundColor = "white";
+    btn.style.borderColor = "#ccc";
+    btn.onclick = function() { forcarUpdateLista_Lab(); };
+  }
+}
+
+function travarTodosCombos_Lab() {
+  ["lab-filtro-operador", "lab-filtro-transp", "romaneio"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = true;
+      el.style.backgroundColor = "#f0f2f5";
+      el.style.cursor = "not-allowed";
+    }
+  });
+}
+
+async function destravarSelecao_Lab() {
+  const confirmar = confirm("🔓 Deseja destravar a seleção e limpar os dados atuais para escolher outro Romaneio?");
+  if (!confirmar) return;
+
+  const btn = document.getElementById("btn-sync-romaneios");
+  const icon = document.getElementById("icon-sync");
+  if (btn) btn.disabled = true;
+  if (icon) icon.innerText = "⏳";
+
+  try {
+    resetarAuditoria_Lab(true);
+    await carregarDadosIniciais_Lab();
+  } finally {
+    if (btn) btn.disabled = false;
+    alternarModoBotaoSyncLock_Lab(false); // Restaura ícone 🔄
+  }
+}
+
+async function forcarUpdateLista_Lab() {
+  const btn = document.getElementById("btn-sync-romaneios");
+  const icon = document.getElementById("icon-sync");
+  if (btn) btn.disabled = true;
+  if (icon) icon.innerText = "⏳";
+  try {
+    resetarAuditoria_Lab(true);
+    await carregarDadosIniciais_Lab();
+  } finally {
+    if (btn) btn.disabled = false;
+    alternarModoBotaoSyncLock_Lab(false);
+  }
+}
+
+// Sobrescreve atualizarDadosExtras_Lab para travar os 3 combos e ativar o cadeado 🔒 pós-token
+async function atualizarDadosExtras_Lab() {
+  const selectRomaneio = document.getElementById("romaneio");
+  const selectedId = selectRomaneio.value;
+  const statusInfo = document.getElementById("status-info");
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+
+  resetarAuditoria_Lab(false);
+  const info = dadosCompletos.find(r => r.Romaneio === selectedId);
+  if (!info) return;
+
+  const tokenUsuario = prompt("Por favor, insira o TOKEN de CONFERÊNCIA para este Romaneio:");
+  if (tokenUsuario === null || tokenUsuario.trim() === "") {
+    alert("⚠️ Token não informado! Acesso negado.");
+    selectRomaneio.value = "";
+    return;
+  }
+
+  if (statusInfo) {
+    statusInfo.innerText = "⏳ Validando token de segurança...";
+    statusInfo.style.background = "#fff3cd";
+    statusInfo.style.display = "block";
+  }
+
+  try {
+    const urlCheck = `${urlSheets}?action=validarTokenRomaneio&romaneio=${encodeURIComponent(selectedId)}&token=${encodeURIComponent(tokenUsuario.trim())}`;
+    const resCheck = await fetch(urlCheck);
+    const dataCheck = await resCheck.json();
+
+    if (!dataCheck.valido) {
+      alert("❌ Token incorreto! Acesso negado ao Romaneio.");
+      selectRomaneio.value = "";
+      if (statusInfo) statusInfo.style.display = "none";
+      return;
+    }
+
+    const valorToken3 = (dataCheck.token3 !== undefined ? dataCheck.token3 : "").toString().trim();
+    if (valorToken3 === "0") {
+      alert("Romaneio Retido - Utilize o novo token emitido pelo Operador Logístico.");
+      selectRomaneio.value = "";
+      if (statusInfo) statusInfo.style.display = "none";
+      return;
+    }
+
+    if (dataCheck.retido && typeof exibirModalRetido === 'function') {
+      exibirModalRetido(dataCheck.intercorrencia);
+    }
+
+    // Exibe link Detalhes do Romaneio e preenche cabeçalho
+    const lkDet = document.getElementById('lnkDetalhesRomaneio');
+    if (lkDet) lkDet.style.display = 'inline-block';
+
+    document.getElementById("campo_operador").value = info.Operador || "";
+    document.getElementById("transp").value = info.Transp || "";
+    document.getElementById("total_pedidos").value = parseInt(info.TTPedidos) || 0;
+    document.getElementById("total_volumes").value = info.TTvols || 0;
+
+    // Pré-preenche data de coleta com hoje (YYYY-MM-DD)
+    const inputData = document.getElementById("lab-data-coleta");
+    if (inputData) {
+      const hoje = new Date();
+      const yyyy = hoje.getFullYear();
+      const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoje.getDate()).padStart(2, '0');
+      inputData.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    // 🔒 TRAVA OS 3 COMBOS E TRANSFORMA O BOTÃO SYNC EM CADEADO (UNLOCKER)
+    travarTodosCombos_Lab();
+    alternarModoBotaoSyncLock_Lab(true);
+
+    if (statusInfo) {
+      statusInfo.innerText = "✅ Romaneio travado e liberado para Auditoria Física.";
+      statusInfo.style.background = "#d4edda";
+    }
+
+    if (blocoLab) blocoLab.classList.remove("hidden");
+  } catch (err) {
+    alert("🌐 Erro de comunicação ao validar token.");
+    selectRomaneio.value = "";
+    if (statusInfo) statusInfo.style.display = "none";
+  }
+}
+
+// Sobrescreve resetarAuditoria_Lab para garantir que o Combo 1 (Operador) destrave e o ícone 🔄 volte
+function resetarAuditoria_Lab(limparSelectRomaneio = true) {
+  labArquivosRomaneio = [];
+  labArquivosEvidencia = [];
+  renderizarListaArquivos_Lab('romaneio');
+  renderizarListaArquivos_Lab('evidencia');
+
+  if (document.getElementById("lab-chk-conferencia")) document.getElementById("lab-chk-conferencia").checked = false;
+  if (document.getElementById("lab-motorista")) document.getElementById("lab-motorista").value = "";
+  if (document.getElementById("lab-data-coleta")) document.getElementById("lab-data-coleta").value = "";
+  if (document.getElementById("lab-obs")) document.getElementById("lab-obs").value = "";
+
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+  if (blocoLab) blocoLab.classList.add("hidden");
+
+  if (limparSelectRomaneio) {
+    // Libera Combo 1 (Operador) e reseta Combos 2 e 3
+    const selectOp = document.getElementById("lab-filtro-operador");
+    if (selectOp) {
+      selectOp.disabled = false;
+      selectOp.style.backgroundColor = "#ffffff";
+      selectOp.style.cursor = "pointer";
+      selectOp.value = "";
+    }
+    const selectTransp = document.getElementById("lab-filtro-transp");
+    if (selectTransp) {
+      selectTransp.disabled = true;
+      selectTransp.style.backgroundColor = "#f0f2f5";
+      selectTransp.style.cursor = "not-allowed";
+      selectTransp.innerHTML = '<option value="">Selecione o Operador primeiro...</option>';
+    }
+    const selectRom = document.getElementById("romaneio");
+    if (selectRom) {
+      selectRom.disabled = true;
+      selectRom.style.backgroundColor = "#f0f2f5";
+      selectRom.style.cursor = "not-allowed";
+      selectRom.innerHTML = '<option value="">Selecione a Transportadora primeiro...</option>';
+    }
+    alternarModoBotaoSyncLock_Lab(false);
+  }
+
+  if (typeof limparCamposExtras === 'function') limparCamposExtras();
+  const statusInfo = document.getElementById("status-info");
+  if (statusInfo) statusInfo.style.display = "none";
+}
 
 	  
 </script>
