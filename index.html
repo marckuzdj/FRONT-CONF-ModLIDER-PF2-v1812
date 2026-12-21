@@ -5740,6 +5740,29 @@ async function atualizarDadosExtras_Lab() {
     return;
   }
 
+  // 🛡️ BLINDAGEM PREVENTIVA IMEDIATA: Trava combos e botão antes da chamada de rede
+  travarTodosCombos_Lab();
+  const btnSync = document.getElementById("btn-sync-romaneios");
+  const iconSync = document.getElementById("icon-sync");
+  if (btnSync) btnSync.disabled = true;
+  if (iconSync) iconSync.innerText = "⏳";
+
+  // Helper local para destravar combos caso o token falhe ou dê erro de rede
+  const restaurarCombosPosFalhaToken = () => {
+    ["lab-filtro-operador", "lab-filtro-transp", "romaneio"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.disabled = false;
+        el.style.backgroundColor = "#ffffff";
+        el.style.cursor = "pointer";
+      }
+    });
+    selectRomaneio.value = "";
+    if (btnSync) btnSync.disabled = false;
+    alternarModoBotaoSyncLock_Lab(false);
+    if (statusInfo) statusInfo.style.display = "none";
+  };
+
   if (statusInfo) {
     statusInfo.innerText = "⏳ Validando token de segurança...";
     statusInfo.style.background = "#fff3cd";
@@ -5753,18 +5776,19 @@ async function atualizarDadosExtras_Lab() {
 
     if (!dataCheck.valido) {
       alert("❌ Token incorreto! Acesso negado ao Romaneio.");
-      selectRomaneio.value = "";
-      if (statusInfo) statusInfo.style.display = "none";
+      restaurarCombosPosFalhaToken(); // 👈 Libera os combos novamente
       return;
     }
 
     const valorToken3 = (dataCheck.token3 !== undefined ? dataCheck.token3 : "").toString().trim();
     if (valorToken3 === "0") {
       alert("Romaneio Retido - Utilize o novo token emitido pelo Operador Logístico.");
-      selectRomaneio.value = "";
-      if (statusInfo) statusInfo.style.display = "none";
+      restaurarCombosPosFalhaToken(); // 👈 Libera os combos novamente
       return;
     }
+
+    // Reabilita o botão para que ele possa atuar como cadeado 🔒 logo abaixo
+    if (btnSync) btnSync.disabled = false;
 
     if (dataCheck.retido && typeof exibirModalRetido === 'function') {
       exibirModalRetido(dataCheck.intercorrencia);
@@ -5799,12 +5823,11 @@ async function atualizarDadosExtras_Lab() {
     }
 
     if (blocoLab) blocoLab.classList.remove("hidden");
-  } catch (err) {
-    alert("🌐 Erro de comunicação ao validar token.");
-    selectRomaneio.value = "";
-    if (statusInfo) statusInfo.style.display = "none";
-  }
-}
+	  } catch (err) {
+	    alert("🌐 Erro de comunicação ao validar token.");
+	    restaurarCombosPosFalhaToken();
+	  }
+	}
 
 // Sobrescreve resetarAuditoria_Lab para garantir que o Combo 1 (Operador) destrave e o ícone 🔄 volte
 function resetarAuditoria_Lab(limparSelectRomaneio = true) {
