@@ -1043,6 +1043,46 @@
               <strong style="color: #e63946; font-weight: 800; text-transform: uppercase;">NÃO</strong>, o romaneio possui inconsistências e precisa ser retificado.
             </label>
           </div>
+
+          <!-- 🧪 PAINEL DE RECUSA / RETIFICAÇÃO (Exibido quando NÃO está marcado) -->
+          <div id="bloco-recusa-lab" class="hidden" style="background: #fff; border: 1.5px solid #e63946; border-radius: 12px; padding: 15px; margin-top: 10px; box-shadow: 0 4px 12px rgba(230, 57, 70, 0.1);">
+            
+            <!-- Bloco de Instruções -->
+            <div style="background: #fff5f5; border-left: 4px solid #e63946; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 12px; color: #333; line-height: 1.5;">
+              <strong style="color: #e63946; display: block; margin-bottom: 4px;">INSTRUÇÕES:</strong>
+              1. Comunique o Operador Logístico e solicite um Token de Devolução;<br>
+              2. Aplique o Token de Devolução no campo abaixo;
+            </div>
+
+            <!-- Token Devolução + Motivo lado a lado -->
+            <div class="grid-info" style="margin-bottom: 12px;">
+              <div>
+                <label style="color: #e63946;">Token Devolução <span style="color: var(--error);">*</span></label>
+                <input type="text" id="lab-recusa-token" placeholder="Ex: 12345" maxlength="5" style="margin-bottom: 0; text-align: center; font-weight: bold; letter-spacing: 2px;">
+              </div>
+              <div>
+                <label style="color: #e63946;">Motivo <span style="color: var(--error);">*</span></label>
+                <select id="lab-recusa-motivo" style="margin-bottom: 0;">
+                  <option value="">Selecione...</option>
+                  <option value="Troca de Transportadora">Troca de Transportadora</option>
+                  <option value="Pedido(s) - Retirada">Pedido(s) - Retirada</option>
+                  <option value="Pedido(s) - Faltas">Pedido(s) - Faltas</option>
+                  <option value="Outro...">Outro...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Campo Detalhes (mín. 15 caracteres + trava anti-repetição) -->
+            <div style="margin-bottom: 14px;">
+              <label style="color: #e63946;">Detalhes: <span style="color: var(--error);">*</span></label>
+              <textarea id="lab-recusa-detalhes" rows="3" placeholder="Descreva detalhadamente a inconsistência encontrada (mínimo 15 caracteres)..." style="width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 14px; font-family: inherit; box-sizing: border-box;"></textarea>
+            </div>
+
+            <!-- Botão Salvar Ocorrência -->
+            <button type="button" id="btnSalvarOcorrenciaLab" onclick="salvarOcorrenciaRecusa_Lab()" style="width: 100%; height: 48px; background: #e63946; color: white; border: none; border-radius: 24px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+              💾 Salvar Ocorrencia
+            </button>
+          </div>
         </div>
 
         <!-- COLUNA DIREITA: Motorista, Data da Coleta, Observações + Cópia do Romaneio Assinado -->
@@ -5854,6 +5894,7 @@ async function atualizarDadosExtras_Lab() {
 
 // Sobrescreve resetarAuditoria_Lab para garantir que o Combo 1 (Operador) destrave e o ícone 🔄 volte
 function resetarAuditoria_Lab(limparSelectRomaneio = true) {
+  if (typeof limparCamposRecusa_Lab === 'function') limparCamposRecusa_Lab();
   labArquivosRomaneio = [];
   labArquivosEvidencia = [];
   renderizarListaArquivos_Lab('romaneio');
@@ -5912,6 +5953,160 @@ function alternarCheckboxesAuditoria_Lab(escolha) {
     chkSim.checked = false;
   }
 }	
+
+// =========================================================================
+// 🚫 LÓGICA DE RECUSA / INCONSISTÊNCIA (NÃO) + TRAVA ANTI-REPETIÇÃO (LAB)
+// =========================================================================
+
+function alternarBloqueioCamposColeta_Lab(bloquear) {
+  const idsInputs = ["lab-motorista", "lab-data-coleta", "lab-obs"];
+  idsInputs.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = bloquear;
+      el.style.backgroundColor = bloquear ? "#e9ecef" : "#ffffff";
+      el.style.cursor = bloquear ? "not-allowed" : "";
+    }
+  });
+
+  // Trava/Destrava botões de upload da Cópia do Romaneio e o botão Finalizar Auditoria
+  const botoesRom = document.querySelectorAll("button[onclick*='lab-cam-romaneio'], button[onclick*='lab-file-romaneio'], #btnFinalizarAuditoriaLab");
+  botoesRom.forEach(btn => {
+    btn.disabled = bloquear;
+    btn.style.opacity = bloquear ? "0.45" : "1";
+    btn.style.cursor = bloquear ? "not-allowed" : "pointer";
+  });
+}
+
+// Sobrescreve alternarCheckboxesAuditoria_Lab para controlar o bloqueio e exibir o modal de recusa
+function alternarCheckboxesAuditoria_Lab(escolha) {
+  const chkSim = document.getElementById("lab-chk-conferencia");
+  const chkNao = document.getElementById("lab-chk-recusa");
+  const blocoRecusa = document.getElementById("bloco-recusa-lab");
+  if (!chkSim || !chkNao) return;
+
+  if (escolha === "sim" && chkSim.checked) {
+    chkNao.checked = false;
+    if (blocoRecusa) blocoRecusa.classList.add("hidden");
+    alternarBloqueioCamposColeta_Lab(false);
+  } else if (escolha === "nao" && chkNao.checked) {
+    chkSim.checked = false;
+    if (blocoRecusa) blocoRecusa.classList.remove("hidden");
+    alternarBloqueioCamposColeta_Lab(true);
+  } else {
+    // Caso o usuário desmarque ambos
+    if (blocoRecusa) blocoRecusa.classList.add("hidden");
+    alternarBloqueioCamposColeta_Lab(false);
+  }
+}
+
+// Validador Anti-Spam / Anti-Repetição de Caracteres e Palavras
+function validarTextoDetalhes_Lab(texto) {
+  const limpo = texto.trim();
+  if (limpo.length < 15) {
+    return "⚠️ O campo 'Detalhes' deve conter no mínimo 15 caracteres.";
+  }
+
+  // Bloqueia repetição excessiva do mesmo caractere seguido (ex: "aaaaaaa", "111111")
+  if (/(.)\1{4,}/i.test(limpo)) {
+    return "⚠️ Evite repetição excessiva de caracteres iguais no campo 'Detalhes'.";
+  }
+
+  // Bloqueia repetição excessiva da mesma palavra (ex: "erro erro erro erro" ou > 60% de palavras iguais)
+  const palavras = limpo.toLowerCase().split(/\s+/).filter(Boolean);
+  if (palavras.length >= 3) {
+    const contagem = {};
+    for (let i = 0; i < palavras.length; i++) {
+      contagem[palavras[i]] = (contagem[palavras[i]] || 0) + 1;
+      if (contagem[palavras[i]] >= 4) {
+        return "⚠️ Evite repetir a mesma palavra várias vezes no campo 'Detalhes'.";
+      }
+    }
+    const unicas = Object.keys(contagem).length;
+    if (unicas === 1) {
+      return "⚠️ Descreva a inconsistência com palavras claras, sem repetir o mesmo termo.";
+    }
+  }
+
+  return null; // Texto válido
+}
+
+let salvandoRecusaLab = false;
+
+async function salvarOcorrenciaRecusa_Lab() {
+  if (salvandoRecusaLab) return; // Trava anti-duplo clique
+
+  const romaneioVal = document.getElementById("romaneio").value;
+  const tokenDev = (document.getElementById("lab-recusa-token")?.value || "").trim();
+  const motivo = (document.getElementById("lab-recusa-motivo")?.value || "").trim();
+  const detalhes = (document.getElementById("lab-recusa-detalhes")?.value || "").trim();
+  const btn = document.getElementById("btnSalvarOcorrenciaLab");
+
+  if (!romaneioVal) return alert("⚠️ Nenhum romaneio ativo.");
+  if (!tokenDev) return alert("⚠️ Informe o Token de Devolução solicitado ao Operador Logístico.");
+  if (!motivo) return alert("⚠️ Selecione o Motivo da inconsistência.");
+
+  const erroDetalhes = validarTextoDetalhes_Lab(detalhes);
+  if (erroDetalhes) return alert(erroDetalhes);
+
+  salvandoRecusaLab = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Salvando Ocorrencia...';
+  }
+
+  const payload = {
+    action: "salvarRecusaAuditoriaLab",
+    romaneio: romaneioVal,
+    usuario: document.getElementById("usuario").value,
+    token_dev: tokenDev,
+    motivo: motivo,
+    detalhes: detalhes
+  };
+
+  const formParams = new URLSearchParams();
+  Object.keys(payload).forEach(k => formParams.append(k, payload[k]));
+
+  try {
+    const response = await fetch(urlSheets, {
+      method: "POST",
+      body: formParams,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }
+    });
+    const result = await response.json();
+
+    if (result && result.success) {
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("⏸️ " + (result.message || "Ocorrência registrada com sucesso!"));
+
+      // Limpa os campos do modal de recusa e reseta toda a interface abortando o romaneio
+      limparCamposRecusa_Lab();
+      resetarAuditoria_Lab(true);
+      await carregarDadosIniciais_Lab();
+    } else {
+      throw new Error(result.error || "Falha ao validar Token ou gravar ocorrência.");
+    }
+  } catch (err) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("❌ Erro: " + err.message);
+  } finally {
+    salvandoRecusaLab = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = "💾 Salvar Ocorrencia";
+    }
+  }
+}
+
+function limparCamposRecusa_Lab() {
+  if (document.getElementById("lab-chk-recusa")) document.getElementById("lab-chk-recusa").checked = false;
+  if (document.getElementById("lab-recusa-token")) document.getElementById("lab-recusa-token").value = "";
+  if (document.getElementById("lab-recusa-motivo")) document.getElementById("lab-recusa-motivo").value = "";
+  if (document.getElementById("lab-recusa-detalhes")) document.getElementById("lab-recusa-detalhes").value = "";
+  const blocoRecusa = document.getElementById("bloco-recusa-lab");
+  if (blocoRecusa) blocoRecusa.classList.add("hidden");
+  alternarBloqueioCamposColeta_Lab(false);
+}
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
