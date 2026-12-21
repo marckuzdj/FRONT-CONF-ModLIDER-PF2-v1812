@@ -6133,21 +6133,36 @@ function alternarCheckboxesAuditoria_Lab(escolha) {
   }
 }
 
-// Garante também que o reset restaure a visibilidade padrão do painel de coleta
-const _limparCamposRecusaOrig = typeof limparCamposRecusa_Lab === "function" ? limparCamposRecusa_Lab : null;
 function limparCamposRecusa_Lab() {
-  if (_limparCamposRecusaOrig) _limparCamposRecusaOrig();
+  if (document.getElementById("lab-chk-recusa")) document.getElementById("lab-chk-recusa").checked = false;
+  if (document.getElementById("lab-recusa-token")) document.getElementById("lab-recusa-token").value = "";
+  if (document.getElementById("lab-recusa-motivo")) document.getElementById("lab-recusa-motivo").value = "";
+  if (document.getElementById("lab-recusa-detalhes")) document.getElementById("lab-recusa-detalhes").value = "";
+
   const blocoRecusa = document.getElementById("bloco-recusa-lab");
   if (blocoRecusa) {
     blocoRecusa.classList.add("hidden");
     blocoRecusa.style.display = "none";
   }
+
   const painelColeta = document.getElementById("painel-coleta-direita-lab");
-  if (painelColeta) painelColeta.style.display = "block";
+  if (painelColeta) {
+    painelColeta.classList.remove("hidden");
+    painelColeta.style.display = "block";
+  } else {
+    document.querySelectorAll("#lab-motorista, #lab-data-coleta, #lab-obs, #lab-lista-romaneio").forEach(el => {
+      const box = el.closest(".grid-info") || el.parentElement;
+      if (box) box.style.display = "";
+    });
+  }
+
   const btnFinalizar = document.getElementById("btnFinalizarAuditoriaLab");
   if (btnFinalizar) btnFinalizar.style.display = "flex";
-}
 
+  if (typeof alternarBloqueioCamposColeta_Lab === "function") {
+    alternarBloqueioCamposColeta_Lab(false);
+  }
+}
 
 
 	  
