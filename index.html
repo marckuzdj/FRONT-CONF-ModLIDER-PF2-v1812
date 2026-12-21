@@ -5444,23 +5444,19 @@ function filtrarRomaneiosPorTransportadora_Lab() {
     const opt = document.createElement("option");
     opt.value = item.Romaneio;
 
-    const t3Str = String(item.Token3 || "").trim();
-    const t3Num = Number(t3Str);
+    const estado = String(item.StatusAuditoriaLab || "NORMAL").trim().toUpperCase();
 
-    if (t3Str === "0") {
-      // Estado 1: Bloqueado aguardando ação do Operador (Vermelho / Negrito)
+    if (estado === "BLOQUEADO") {
       opt.textContent = `🔒 ${item.Romaneio} (BLOQUEADO)`;
       opt.style.color = "#e63946";
       opt.style.fontWeight = "bold";
       opt.style.backgroundColor = "#fff5f5";
-    } else if (t3Str !== "" && !isNaN(t3Num) && t3Num > 0) {
-      // Estado 2: Retificado e liberado pelo Operador com novo Token3 (Verde / Negrito)
+    } else if (estado === "LIBERADO") {
       opt.textContent = `✅ ${item.Romaneio} (LIBERADO)`;
       opt.style.color = "#2b9348";
       opt.style.fontWeight = "bold";
       opt.style.backgroundColor = "#e8f5e9";
     } else {
-      // Estado 3: Fluxo normal inicial (Token3 vazio)
       opt.textContent = item.Romaneio;
     }
 
@@ -5813,8 +5809,8 @@ async function atualizarDadosExtras_Lab() {
   const info = dadosCompletos.find(r => r.Romaneio === selectedId);
   if (!info) return;
 
-  // 🚨 TRAVA IMEDIATA ANTES DO PROMPT DE TOKEN SE COLUNA O (Token3) FOR "0"
-  if (String(info.Token3 || "").trim() === "0") {
+  // 🚨 TRAVA IMEDIATA ANTES DO PROMPT DE TOKEN SE COLUNA L CONTIVER [BLOQUEADO_AUDITORIA] SEM TRATATIVA POSTERIOR
+  if (String(info.StatusAuditoriaLab || "").trim().toUpperCase() === "BLOQUEADO") {
     if (typeof tocarBeep === 'function') tocarBeep('erro');
     alert("🚨 Romaneio Bloqueado! Recorra ao Operador sobre a pendencia!");
     selectRomaneio.value = "";
