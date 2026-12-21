@@ -472,9 +472,38 @@
 	      gap: 20px;
 	      align-items: start;
 	    }
+	
+	    /* Expansão Wide do Modal Detalhes no Desktop (Sem rolagem lateral) */
+	    #modalDetalhesRomaneio > div {
+	      max-width: 1180px !important;
+	      width: 96% !important;
+	    }
+	
+	    #wrapperTabelaMobile table {
+	      min-width: 100% !important;
+	      width: 100% !important;
+	      font-size: 12px !important;
+	    }
+	
+	    #wrapperTabelaMobile th,
+	    #wrapperTabelaMobile td {
+	      padding: 9px 8px !important;
+	      white-space: nowrap;
+	    }
 	  }
-		
+	
+	  /* Cabeçalho fixo ao rolar verticalmente no Mobile e Desktop */
+	  #wrapperTabelaMobile thead th {
+	    position: sticky;
+	    top: 0;
+	    background: #f8f5fc !important;
+	    color: var(--nu-purple) !important;
+	    z-index: 2;
+	    border-bottom: 2px solid #d8b4fe !important;
+	  }
+			
 	</style>
+
 	
 </head>
 <body>
@@ -900,11 +929,13 @@
 	      </div>
 	    </div>
 	
-	    <!-- Link Detalhes do Romaneio -->
-	    <div style="margin: 6px 0 14px 2px;">
+	    <!-- Botão de Destaque: Detalhes do Romaneio -->
+	    <div style="margin: 10px 0 16px 0;">
 	      <a id="lnkDetalhesRomaneio" href="javascript:void(0);" onclick="abrirModalDetalhesRomaneio()"
-	         style="display: none; font-size: 13px; color: #660099; font-weight: bold; text-decoration: none; border-bottom: 1px dashed #660099; letter-spacing: 0.3px;">
-	        🔎 Detalhes do Romaneio (Conferir Pedidos x Volumes)...
+	         style="display: none; background: #f3e8ff; color: #660099; border: 1.5px solid #8A05BE; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 6px rgba(138, 5, 190, 0.15); letter-spacing: 0.3px; transition: all 0.2s ease;"
+	         onmouseover="this.style.background='#8A05BE'; this.style.color='#ffffff';"
+	         onmouseout="this.style.background='#f3e8ff'; this.style.color='#660099';">
+	        🔎 Detalhes do Romaneio (Pedidos x Volumes)
 	      </a>
 	    </div>
 	
@@ -5091,20 +5122,18 @@ function selecionarTipoOcorrencia(tipo) {
                             ? "<span style='background:#e8f5e9; color:#2e7d32; padding:3px 8px; border-radius:4px; font-weight:bold;'>SIM</span>"
                             : "<span style='background:#ffefee; color:#c9302c; padding:3px 8px; border-radius:4px;'>NÃO</span>";
     
-                        tr.innerHTML = `
-                            <td style="padding: 10px; font-weight: bold;">${linha.romaneio}</td>
-                            <td style="padding: 10px;">${linha.ov || '-'}</td>
-                            <td style="padding: 10px;">${linha.fornec_cross || '-'}</td>
-                            <td style="padding: 10px;">${linha.nf_cross || '-'}</td>
-                            <td style="padding: 10px;">${linha.fornec_last || '-'}</td>
-                            <td style="padding: 10px;">${linha.nf_last || '-'}</td>
-                            <td style="padding: 10px; text-align:center; font-weight:bold;">${linha.volumes || '0'}</td>
-                            <td style="padding: 10px; text-align:center;">${badgeStatus}</td>
-                            <td style="padding: 10px;">${linha.conferente || '-'}</td>
-                            
-                      <!-- 🩹 Consome a data corrigida pelo front-end -->
-                            <td style="padding: 10px; font-size:0.75rem; color:#666;">${dataFormatadaFinal}</td>
-                        `;
+				          tr.innerHTML = `
+				            <td style="padding: 8px; font-weight: bold; color: var(--nu-purple);">${linha.romaneio}</td>
+				            <td style="padding: 8px;">${linha.ov || '-'}</td>
+				            <td style="padding: 8px;">${linha.fornec_cross || '-'}</td>
+				            <td style="padding: 8px;">${linha.nf_cross || '-'}</td>
+				            <td style="padding: 8px; font-weight: 600;">${linha.fornec_last || '-'}</td>
+				            <td style="padding: 8px;">${linha.nf_last || '-'}</td>
+				            <td style="padding: 8px; text-align:center; font-weight:bold;">${linha.volumes || '0'}</td>
+				            <td style="padding: 8px; text-align:center;">${badgeStatus}</td>
+				            <td style="padding: 8px;">${linha.conferente || '-'}</td>
+				            <td style="padding: 8px; font-size:11px; color:#666;">${dataFormatadaFinal}</td>
+				          `;
                         tbody.appendChild(tr);
                     });
                 }
@@ -5878,8 +5907,8 @@ function resetarAuditoria_Lab(limparSelectRomaneio = true) {
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
-<div id="modalDetalhesRomaneio" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box;">
-    <div style="background: #ffffff; width: 100%; max-width: 650px; max-height: 85vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #eee;">
+<div id="modalDetalhesRomaneio" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 10000; justify-content: center; align-items: center; padding: 10px; box-sizing: border-box;">
+  <div style="background: #ffffff; width: 96%; max-width: 1180px; max-height: 88vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 1px solid #eee;">
         
         <!-- Cabeçalho -->
         <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f1f1;">
