@@ -1027,10 +1027,19 @@
 
         <!-- COLUNA ESQUERDA: Conferência Física + Cópia do Romaneio Assinado -->
         <div>
-          <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 14px; margin-bottom: 15px; display: flex; align-items: flex-start; gap: 12px;">
-            <input type="checkbox" id="lab-chk-conferencia" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: var(--nu-purple); cursor: pointer; flex-shrink: 0;">
+          <!-- Opção 1: Aceite (SIM) -->
+          <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 14px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 12px;">
+            <input type="checkbox" id="lab-chk-conferencia" onchange="alternarCheckboxesAuditoria_Lab('sim')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #2b9348; cursor: pointer; flex-shrink: 0;">
             <label for="lab-chk-conferencia" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
-              Confirmo que conferi fisicamente todas as caixas e volumes deste romaneio contra a relação impressa / detalhes acima.
+              <strong style="color: #2b9348; font-weight: 800; text-transform: uppercase;">SIM</strong>, confirmo que conferi fisicamente todas as caixas e volumes deste romaneio contra a relação impressa e detalhes acima.
+            </label>
+          </div>
+
+          <!-- Opção 2: Recusa / Inconsistência (NÃO) -->
+          <div style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 12px; padding: 14px; margin-bottom: 15px; display: flex; align-items: flex-start; gap: 12px;">
+            <input type="checkbox" id="lab-chk-recusa" onchange="alternarCheckboxesAuditoria_Lab('nao')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #e63946; cursor: pointer; flex-shrink: 0;">
+            <label for="lab-chk-recusa" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
+              <strong style="color: #e63946; font-weight: 800; text-transform: uppercase;">NÃO</strong>, o romaneio possui inconsistências e precisa ser retificado.
             </label>
           </div>
 
@@ -5866,6 +5875,7 @@ function resetarAuditoria_Lab(limparSelectRomaneio = true) {
   renderizarListaArquivos_Lab('evidencia');
 
   if (document.getElementById("lab-chk-conferencia")) document.getElementById("lab-chk-conferencia").checked = false;
+  if (document.getElementById("lab-chk-recusa")) document.getElementById("lab-chk-recusa").checked = false;
   if (document.getElementById("lab-motorista")) document.getElementById("lab-motorista").value = "";
   if (document.getElementById("lab-data-coleta")) document.getElementById("lab-data-coleta").value = "";
   if (document.getElementById("lab-obs")) document.getElementById("lab-obs").value = "";
@@ -5904,6 +5914,19 @@ function resetarAuditoria_Lab(limparSelectRomaneio = true) {
   if (statusInfo) statusInfo.style.display = "none";
 }
 
+
+// Garante que apenas um dos checkboxes (SIM ou NÃO) fique marcado por vez
+function alternarCheckboxesAuditoria_Lab(escolha) {
+  const chkSim = document.getElementById("lab-chk-conferencia");
+  const chkNao = document.getElementById("lab-chk-recusa");
+  if (!chkSim || !chkNao) return;
+
+  if (escolha === "sim" && chkSim.checked) {
+    chkNao.checked = false;
+  } else if (escolha === "nao" && chkNao.checked) {
+    chkSim.checked = false;
+  }
+}	
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
