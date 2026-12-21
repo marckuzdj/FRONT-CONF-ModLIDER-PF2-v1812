@@ -5938,33 +5938,6 @@ function resetarAuditoria_Lab(limparSelectRomaneio = true) {
 }
 
 
-function alternarCheckboxesAuditoria_Lab(escolha) {
-  const chkSim = document.getElementById("lab-chk-conferencia");
-  const chkNao = document.getElementById("lab-chk-recusa");
-  const blocoRecusa = document.getElementById("bloco-recusa-lab");
-  const painelColeta = document.getElementById("painel-coleta-direita-lab");
-  if (!chkSim || !chkNao) return;
-
-  if (escolha === "sim" && chkSim.checked) {
-    chkNao.checked = false;
-    if (blocoRecusa) blocoRecusa.classList.add("hidden");
-    if (painelColeta) painelColeta.classList.remove("hidden");
-    alternarBloqueioCamposColeta_Lab(false);
-  } else if (escolha === "nao" && chkNao.checked) {
-    chkSim.checked = false;
-    if (painelColeta) painelColeta.classList.add("hidden");
-    if (blocoRecusa) blocoRecusa.classList.remove("hidden");
-    alternarBloqueioCamposColeta_Lab(true);
-    const inputToken = document.getElementById("lab-recusa-token");
-    if (inputToken) inputToken.focus();
-  } else {
-    // Caso o usuário desmarque ambos, restaura o painel padrão de coleta
-    if (blocoRecusa) blocoRecusa.classList.add("hidden");
-    if (painelColeta) painelColeta.classList.remove("hidden");
-    alternarBloqueioCamposColeta_Lab(false);
-  }
-}
-
 // =========================================================================
 // 🚫 LÓGICA DE RECUSA / INCONSISTÊNCIA (NÃO) + TRAVA ANTI-REPETIÇÃO (LAB)
 // =========================================================================
@@ -5989,27 +5962,7 @@ function alternarBloqueioCamposColeta_Lab(bloquear) {
   });
 }
 
-// Sobrescreve alternarCheckboxesAuditoria_Lab para controlar o bloqueio e exibir o modal de recusa
-function alternarCheckboxesAuditoria_Lab(escolha) {
-  const chkSim = document.getElementById("lab-chk-conferencia");
-  const chkNao = document.getElementById("lab-chk-recusa");
-  const blocoRecusa = document.getElementById("bloco-recusa-lab");
-  if (!chkSim || !chkNao) return;
 
-  if (escolha === "sim" && chkSim.checked) {
-    chkNao.checked = false;
-    if (blocoRecusa) blocoRecusa.classList.add("hidden");
-    alternarBloqueioCamposColeta_Lab(false);
-  } else if (escolha === "nao" && chkNao.checked) {
-    chkSim.checked = false;
-    if (blocoRecusa) blocoRecusa.classList.remove("hidden");
-    alternarBloqueioCamposColeta_Lab(true);
-  } else {
-    // Caso o usuário desmarque ambos
-    if (blocoRecusa) blocoRecusa.classList.add("hidden");
-    alternarBloqueioCamposColeta_Lab(false);
-  }
-}
 
 // Validador Anti-Spam / Anti-Repetição de Caracteres e Palavras
 function validarTextoDetalhes_Lab(texto) {
@@ -6122,6 +6075,81 @@ function limparCamposRecusa_Lab() {
   if (blocoRecusa) blocoRecusa.classList.add("hidden");
   alternarBloqueioCamposColeta_Lab(false);
 }
+
+
+// =========================================================================
+// 🎯 SOBREPOSIÇÃO LIMPA DEFINITIVA (SIM vs NÃO NA COLUNA DIREITA)
+// =========================================================================
+function alternarCheckboxesAuditoria_Lab(escolha) {
+  const chkSim = document.getElementById("lab-chk-conferencia");
+  const chkNao = document.getElementById("lab-chk-recusa");
+  const blocoRecusa = document.getElementById("bloco-recusa-lab");
+  const btnFinalizar = document.getElementById("btnFinalizarAuditoriaLab");
+
+  // Localiza o contêiner da coleta direita (pelo ID novo ou subindo a partir do input motorista)
+  const painelColeta = document.getElementById("painel-coleta-direita-lab") ||
+    (document.getElementById("lab-motorista") ? document.getElementById("lab-motorista").closest(".grid-info").parentElement : null);
+
+  if (!chkSim || !chkNao) return;
+
+  if (escolha === "nao" && chkNao.checked) {
+    chkSim.checked = false;
+    // Oculta os campos de coleta e o botão Finalizar Auditoria
+    if (painelColeta && painelColeta.id === "painel-coleta-direita-lab") {
+      painelColeta.style.display = "none";
+    } else {
+      // Fallback caso não tenha o wrapper: esconde os blocos irmãos da direita
+      document.querySelectorAll("#lab-motorista, #lab-data-coleta, #lab-obs, #lab-lista-romaneio").forEach(el => {
+        const box = el.closest(".grid-info") || el.parentElement;
+        if (box) box.style.display = "none";
+      });
+      if (btnFinalizar) btnFinalizar.style.display = "none";
+    }
+    // Exibe o card de Recusa exatamente no lugar
+    if (blocoRecusa) {
+      blocoRecusa.classList.remove("hidden");
+      blocoRecusa.style.display = "block";
+    }
+    const inputToken = document.getElementById("lab-recusa-token");
+    if (inputToken) inputToken.focus();
+
+  } else {
+    // Caso marque SIM ou desmarque NÃO
+    if (escolha === "sim" && chkSim.checked) chkNao.checked = false;
+
+    if (blocoRecusa) {
+      blocoRecusa.classList.add("hidden");
+      blocoRecusa.style.display = "none";
+    }
+    if (painelColeta && painelColeta.id === "painel-coleta-direita-lab") {
+      painelColeta.style.display = "block";
+    } else {
+      document.querySelectorAll("#lab-motorista, #lab-data-coleta, #lab-obs, #lab-lista-romaneio").forEach(el => {
+        const box = el.closest(".grid-info") || el.parentElement;
+        if (box) box.style.display = "";
+      });
+      if (btnFinalizar) btnFinalizar.style.display = "flex";
+    }
+  }
+}
+
+// Garante também que o reset restaure a visibilidade padrão do painel de coleta
+const _limparCamposRecusaOrig = typeof limparCamposRecusa_Lab === "function" ? limparCamposRecusa_Lab : null;
+function limparCamposRecusa_Lab() {
+  if (_limparCamposRecusaOrig) _limparCamposRecusaOrig();
+  const blocoRecusa = document.getElementById("bloco-recusa-lab");
+  if (blocoRecusa) {
+    blocoRecusa.classList.add("hidden");
+    blocoRecusa.style.display = "none";
+  }
+  const painelColeta = document.getElementById("painel-coleta-direita-lab");
+  if (painelColeta) painelColeta.style.display = "block";
+  const btnFinalizar = document.getElementById("btnFinalizarAuditoriaLab");
+  if (btnFinalizar) btnFinalizar.style.display = "flex";
+}
+
+
+
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
