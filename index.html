@@ -5443,7 +5443,27 @@ function filtrarRomaneiosPorTransportadora_Lab() {
   listaFiltrada.forEach(item => {
     const opt = document.createElement("option");
     opt.value = item.Romaneio;
-    opt.textContent = item.Romaneio;
+
+    const t3Str = String(item.Token3 || "").trim();
+    const t3Num = Number(t3Str);
+
+    if (t3Str === "0") {
+      // Estado 1: Bloqueado aguardando ação do Operador (Vermelho / Negrito)
+      opt.textContent = `🔒 ${item.Romaneio} (BLOQUEADO)`;
+      opt.style.color = "#e63946";
+      opt.style.fontWeight = "bold";
+      opt.style.backgroundColor = "#fff5f5";
+    } else if (t3Str !== "" && !isNaN(t3Num) && t3Num > 0) {
+      // Estado 2: Retificado e liberado pelo Operador com novo Token3 (Verde / Negrito)
+      opt.textContent = `✅ ${item.Romaneio} (LIBERADO)`;
+      opt.style.color = "#2b9348";
+      opt.style.fontWeight = "bold";
+      opt.style.backgroundColor = "#e8f5e9";
+    } else {
+      // Estado 3: Fluxo normal inicial (Token3 vazio)
+      opt.textContent = item.Romaneio;
+    }
+
     selectRom.appendChild(opt);
   });
 }
@@ -5793,7 +5813,22 @@ async function atualizarDadosExtras_Lab() {
   const info = dadosCompletos.find(r => r.Romaneio === selectedId);
   if (!info) return;
 
+  // 🚨 TRAVA IMEDIATA ANTES DO PROMPT DE TOKEN SE COLUNA O (Token3) FOR "0"
+  if (String(info.Token3 || "").trim() === "0") {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("🚨 Romaneio Bloqueado! Recorra ao Operador sobre a pendencia!");
+    selectRomaneio.value = "";
+    if (statusInfo) {
+      statusInfo.innerText = "🚨 Romaneio Bloqueado! Recorra ao Operador sobre a pendencia!";
+      statusInfo.style.background = "#f8d7da";
+      statusInfo.style.color = "#721c24";
+      statusInfo.style.display = "block";
+    }
+    return;
+  }
+
   const tokenUsuario = prompt("Por favor, insira o TOKEN de CONFERÊNCIA para este Romaneio:");
+
   if (tokenUsuario === null || tokenUsuario.trim() === "") {
     alert("⚠️ Token não informado! Acesso negado.");
     selectRomaneio.value = "";
