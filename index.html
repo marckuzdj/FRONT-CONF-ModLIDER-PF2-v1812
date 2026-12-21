@@ -5550,20 +5550,63 @@ function renderizarListaArquivos_Lab(tipo) {
   container.innerHTML = listaAlvo.map((arq, idx) => {
     const isPdf = arq.mimeType.includes("pdf");
     const previewHtml = isPdf
-      ? `<span style="font-size: 22px; flex-shrink: 0;">📄</span>`
-      : `<img src="data:image/jpeg;base64,${arq.base64}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc; flex-shrink: 0;">`;
+      ? `<span style="font-size: 24px; flex-shrink: 0;">📄</span>`
+      : `<img src="data:image/jpeg;base64,${arq.base64}" style="width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--nu-purple); flex-shrink: 0;">`;
 
     return `
       <div style="display: flex; justify-content: space-between; align-items: center; background: #f1f3f5; padding: 6px 10px; border-radius: 8px; font-size: 12px; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
+        <div onclick="abrirPreview_Lab('${tipo}', ${idx})" title="Toque para ampliar e verificar nitidez" style="display: flex; align-items: center; gap: 8px; overflow: hidden; cursor: pointer; flex: 1;">
           ${previewHtml}
-          <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">${arq.name}</span>
+          <div style="display: flex; flex-direction: column; overflow: hidden;">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #222;">${arq.name}</span>
+            <span style="font-size: 10px; color: var(--nu-purple); font-weight: bold;">🔍 Toque para ampliar / conferir</span>
+          </div>
         </div>
-        <button type="button" onclick="removerArquivo_Lab('${tipo}', ${idx})" style="background: #ffe3e3; border: none; color: var(--error); border-radius: 50%; width: 26px; height: 26px; font-weight: bold; cursor: pointer; flex-shrink: 0;">✕</button>
+        <button type="button" onclick="removerArquivo_Lab('${tipo}', ${idx})" style="background: #ffe3e3; border: none; color: var(--error); border-radius: 50%; width: 28px; height: 28px; font-weight: bold; cursor: pointer; flex-shrink: 0;">✕</button>
       </div>
     `;
   }).join("");
 }
+
+function abrirPreview_Lab(tipo, index) {
+  const listaAlvo = tipo === 'romaneio' ? labArquivosRomaneio : labArquivosEvidencia;
+  const arq = listaAlvo[index];
+  if (!arq) return;
+
+  const modal = document.getElementById("modalPreviewLab");
+  const titulo = document.getElementById("tituloPreviewLab");
+  const conteudo = document.getElementById("conteudoPreviewLab");
+
+  if (titulo) titulo.innerText = arq.name;
+
+  if (arq.mimeType.includes("pdf")) {
+    // Converte Base64 em Blob URL nativa para renderização rápida e sem travamento
+    const byteChars = atob(arq.base64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    const blob = new Blob([new Uint8Array(byteNumbers)], { type: "application/pdf" });
+    const blobUrl = URL.createObjectURL(blob);
+    window._lastPdfBlobUrl = blobUrl;
+
+    conteudo.innerHTML = `<iframe src="${blobUrl}" style="width: 100%; height: 75vh; border: none; border-radius: 8px; background: white;"></iframe>`;
+  } else {
+    conteudo.innerHTML = `<img src="data:image/jpeg;base64,${arq.base64}" onclick="this.style.transform = this.style.transform === 'scale(1.8)' ? 'scale(1)' : 'scale(1.8)'" title="Clique ou faça pinça para dar zoom" style="max-width: 100%; max-height: 78vh; border-radius: 8px; transition: transform 0.25s ease; cursor: zoom-in;">`;
+  }
+
+  if (modal) modal.style.display = "flex";
+}
+
+function fecharPreview_Lab() {
+  const modal = document.getElementById("modalPreviewLab");
+  const conteudo = document.getElementById("conteudoPreviewLab");
+  if (modal) modal.style.display = "none";
+  if (conteudo) conteudo.innerHTML = "";
+  if (window._lastPdfBlobUrl) {
+    URL.revokeObjectURL(window._lastPdfBlobUrl);
+    window._lastPdfBlobUrl = null;
+  }
+}
+
 
 
 function removerArquivo_Lab(tipo, index) {
@@ -5822,6 +5865,19 @@ function confirmarRegiao_Lab() {
     </div>
 </div>
 
-    
+	
+<!-- 🧪 MODAL LIGHTBOX PARA ZOOM DE IMAGEM / PDF (ZERO REDE - RAM LOCAL) -->
+<div id="modalPreviewLab" onclick="fecharPreview_Lab()" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.88); z-index: 999999; flex-direction: column; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box;">
+  <div onclick="event.stopPropagation()" style="width: 100%; max-width: 900px; max-height: 90vh; background: #1e1e1e; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+    <div style="padding: 12px 16px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333;">
+      <span id="tituloPreviewLab" style="font-size: 13px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%;">Visualização</span>
+      <button type="button" onclick="fecharPreview_Lab()" style="background: #e63946; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-weight: bold; font-size: 12px; cursor: pointer;">✕ Fechar</button>
+    </div>
+    <div id="conteudoPreviewLab" style="flex: 1; overflow: auto; display: flex; justify-content: center; align-items: center; padding: 10px; background: #2a2a2a; min-height: 300px; touch-action: pinch-zoom;">
+      <!-- Imagem ou PDF injetado instantaneamente -->
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
