@@ -811,24 +811,33 @@
         <label>Conferente</label>
         <input type="text" id="usuario" readonly style="background: #f0f2f5;"> 
 
-	   <!-- 🧪 FILTRO DE TRANSPORTADORA DA UF (AUDITOR ÚNICO) -->
-		<div id="bloco-filtro-transp-lab" style="margin-bottom: 12px;">
-		  <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">TRANSPORTADORA:</label>
-		  <select id="lab-filtro-transp" onchange="filtrarRomaneiosPorTransportadora_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0;">
-		    <option value="">Todas as Transportadoras...</option>
+		<!-- 🧪 COMBO 1: OPERADOR (ID_PLANILHA_CONFIG > Operadores) -->
+		<div id="bloco-filtro-op-lab" style="margin-bottom: 12px;">
+		  <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">1. OPERADOR:</label>
+		  <select id="lab-filtro-operador" onchange="filtrarTransportadorasPorOperador_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0; background-color: #ffffff;">
+		    <option value="">Carregando Operadores...</option>
 		  </select>
 		</div>
-        
-        <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">ROMANEIO</label>
-        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 15px;">
-			<select id="romaneio" disabled onchange="atualizarDadosExtras_Lab()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; background-color: #f0f2f5; cursor: not-allowed;">
-			  <option value="">Selecione a Transportadora primeiro...</option>
-			</select>
-            <button type="button" id="btn-sync-romaneios" onclick="forcarUpdateLista_Lab()" 
-                    style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <span id="icon-sync" style="font-size: 18px;">🔄</span>
-            </button>
-        </div>
+
+		<!-- 🧪 COMBO 2: TRANSPORTADORA (Coluna E de ROMANEIOS filtrada pelo Operador) -->
+		<div id="bloco-filtro-transp-lab" style="margin-bottom: 12px;">
+		  <label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">2. TRANSPORTADORA:</label>
+		  <select id="lab-filtro-transp" disabled onchange="filtrarRomaneiosPorTransportadora_Lab()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 0; background-color: #f0f2f5; cursor: not-allowed;">
+		    <option value="">Selecione o Operador primeiro...</option>
+		  </select>
+		</div>		
+	   
+	   
+		<!-- 🧪 COMBO 3: ROMANEIO (Coluna A de ROMANEIOS filtrada por Operador + Transportadora) -->
+		<label style="color: var(--nu-purple); font-weight: bold; font-size: 12px;">3. ROMANEIO:</label>
+		<div style="display: flex; gap: 8px; align-items: center; margin-bottom: 15px;">
+		  <select id="romaneio" disabled onchange="atualizarDadosExtras_Lab()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; background-color: #f0f2f5; cursor: not-allowed;">
+		    <option value="">Selecione a Transportadora primeiro...</option>
+		  </select>
+		  <button type="button" id="btn-sync-romaneios" onclick="forcarUpdateLista_Lab()" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: white; border: 1px solid #ccc; border-radius: 8px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+		    <span id="icon-sync" style="font-size: 18px;">🔄</span>
+		  </button>
+		</div>
 
          <!-- Link Nu-Style Oculto por Padrão (Não quebra o layout atual) -->
         <div style="margin-top: 5px; margin-bottom: 15px; padding-left: 2px;">
@@ -5215,39 +5224,83 @@ async function validarAcessoCompleto_Lab() {
   }
 }
 
-// 2. Carrega todos os romaneios da UF e popula o combobox único de Transportadoras
+// Carrega Operadores da UF (Config) e Romaneios ativos da UF (Destino)
 async function carregarDadosIniciais_Lab() {
   try {
-    const res = await fetch(`${urlSheets}?action=getRomaneiosAuditoriaLab`);
-    const data = await res.json();
+    const [resOps, resRoms] = await Promise.all([
+      fetch(`${urlSheets}?action=getOperadoresAuditoriaLab&uf=${encodeURIComponent(UF_SELECIONADA_CONF)}`),
+      fetch(`${urlSheets}?action=getRomaneiosAuditoriaLab`)
+    ]);
 
-    dadosCompletos = Array.isArray(data) ? data.filter(item => {
+    const listaOperadores = await resOps.json();
+    const dataRoms = await resRoms.json();
+
+    dadosCompletos = Array.isArray(dataRoms) ? dataRoms.filter(item => {
       const interc = (item.Intercorrencia || "").toUpperCase().trim();
       return interc === "" || !interc.includes("CONCLUÍDO");
     }) : [];
 
-    const selectTransp = document.getElementById("lab-filtro-transp");
-    if (selectTransp) {
-      const unicas = [...new Set(dadosCompletos.map(r => (r.Transp || "").trim()).filter(Boolean))].sort();
-		selectTransp.innerHTML = '<option value="">Selecione a Transportadora (' + unicas.length + ')...</option>' +
-		  unicas.map(t => `<option value="${t}">${t}</option>`).join('');
+    // Popula Combo 1: OPERADOR
+    const selectOp = document.getElementById("lab-filtro-operador");
+    if (selectOp) {
+      const opsValidos = Array.isArray(listaOperadores) ? listaOperadores : [];
+      selectOp.innerHTML = `<option value="">Selecione o Operador (${opsValidos.length})...</option>` +
+        opsValidos.map(op => `<option value="${op}">${op}</option>`).join('');
     }
 
-    filtrarRomaneiosPorTransportadora_Lab();
+    filtrarTransportadorasPorOperador_Lab();
   } catch (err) {
-    console.error("Erro ao carregar romaneios Lab:", err);
+    console.error("Erro ao carregar dados iniciais Lab:", err);
   }
 }
 
-function filtrarRomaneiosPorTransportadora_Lab() {
-  const transpEscolhida = (document.getElementById("lab-filtro-transp")?.value || "").trim().toUpperCase();
+// Combo 1 -> Libera Combo 2 (TRANSPORTADORA) e trava Combo 3 (ROMANEIO)
+function filtrarTransportadorasPorOperador_Lab() {
+  const opEscolhido = (document.getElementById("lab-filtro-operador")?.value || "").trim().toUpperCase();
+  const selectTransp = document.getElementById("lab-filtro-transp");
   const selectRom = document.getElementById("romaneio");
+
   resetarAuditoria_Lab(false);
 
+  // Sempre reseta e trava o Combo 3 (Romaneio) ao trocar de Operador
+  if (selectRom) {
+    selectRom.disabled = true;
+    selectRom.style.backgroundColor = "#f0f2f5";
+    selectRom.style.cursor = "not-allowed";
+    selectRom.innerHTML = '<option value="">Selecione a Transportadora primeiro...</option>';
+  }
+
+  if (!selectTransp) return;
+
+  if (opEscolhido === "") {
+    selectTransp.disabled = true;
+    selectTransp.style.backgroundColor = "#f0f2f5";
+    selectTransp.style.cursor = "not-allowed";
+    selectTransp.innerHTML = '<option value="">Selecione o Operador primeiro...</option>';
+    return;
+  }
+
+  // Filtra romaneios do Operador escolhido e extrai Transportadoras únicas (Coluna E)
+  const romsDoOperador = dadosCompletos.filter(r => (r.Operador || "").trim().toUpperCase() === opEscolhido);
+  const transpUnicas = [...new Set(romsDoOperador.map(r => (r.Transp || "").trim()).filter(Boolean))].sort();
+
+  selectTransp.disabled = false;
+  selectTransp.style.backgroundColor = "#ffffff";
+  selectTransp.style.cursor = "pointer";
+  selectTransp.innerHTML = `<option value="">Selecione a Transportadora (${transpUnicas.length})...</option>` +
+    transpUnicas.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+// Combo 2 -> Libera Combo 3 (ROMANEIO) filtrado por Operador + Transportadora
+function filtrarRomaneiosPorTransportadora_Lab() {
+  const opEscolhido = (document.getElementById("lab-filtro-operador")?.value || "").trim().toUpperCase();
+  const transpEscolhida = (document.getElementById("lab-filtro-transp")?.value || "").trim().toUpperCase();
+  const selectRom = document.getElementById("romaneio");
+
+  resetarAuditoria_Lab(false);
   if (!selectRom) return;
 
-  // 🔒 Trava o combo ROMANEIO enquanto nenhuma transportadora for definida
-  if (transpEscolhida === "") {
+  if (opEscolhido === "" || transpEscolhida === "") {
     selectRom.disabled = true;
     selectRom.style.backgroundColor = "#f0f2f5";
     selectRom.style.cursor = "not-allowed";
@@ -5255,13 +5308,15 @@ function filtrarRomaneiosPorTransportadora_Lab() {
     return;
   }
 
-  // 🔓 Destrava e popula apenas os romaneios da transportadora escolhida
+  const listaFiltrada = dadosCompletos.filter(r =>
+    (r.Operador || "").trim().toUpperCase() === opEscolhido &&
+    (r.Transp || "").trim().toUpperCase() === transpEscolhida
+  );
+
   selectRom.disabled = false;
   selectRom.style.backgroundColor = "#ffffff";
   selectRom.style.cursor = "pointer";
-
-  const listaFiltrada = dadosCompletos.filter(r => (r.Transp || "").trim().toUpperCase() === transpEscolhida);
-  selectRom.innerHTML = '<option value="">Selecione um Romaneio (' + listaFiltrada.length + ')...</option>';
+  selectRom.innerHTML = `<option value="">Selecione um Romaneio (${listaFiltrada.length})...</option>`;
 
   listaFiltrada.forEach(item => {
     const opt = document.createElement("option");
@@ -5270,6 +5325,7 @@ function filtrarRomaneiosPorTransportadora_Lab() {
     selectRom.appendChild(opt);
   });
 }
+
 
 
 async function forcarUpdateLista_Lab() {
