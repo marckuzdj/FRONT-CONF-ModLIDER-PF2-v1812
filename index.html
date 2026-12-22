@@ -1097,18 +1097,25 @@
 
             <div class="grid-info" style="margin-bottom: 12px;">
               <div>
-                <label style="color: #e63946;">Token Devolução <span style="color: var(--error);">*</span></label>
-                <input type="text" id="lab-recusa-token" placeholder="Ex: 12345" maxlength="5" style="margin-bottom: 0; text-align: center; font-weight: bold; letter-spacing: 2px;">
-              </div>
-              <div>
                 <label style="color: #e63946;">Motivo <span style="color: var(--error);">*</span></label>
-                <select id="lab-recusa-motivo" style="margin-bottom: 0;">
+                <select id="lab-recusa-motivo" onchange="aoMudarMotivoRecusa_Lab()" style="margin-bottom: 0;">
                   <option value="">Selecione...</option>
                   <option value="Troca de Transportadora">Troca de Transportadora</option>
                   <option value="Pedido(s) - Retirada">Pedido(s) - Retirada</option>
                   <option value="Pedido(s) - Faltas">Pedido(s) - Faltas</option>
                   <option value="Outro...">Outro...</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- 🧪 PAINEL DE SELEÇÃO DE PEDIDOS (Exibido para Retirada ou Faltas) -->
+            <div id="painel-pedidos-recusa-lab" class="hidden" style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+              <label style="color: #e63946; font-size: 11px; margin-bottom: 6px;">
+                Selecione o(s) Pedido(s) com Pendência <span style="color: var(--error);">*</span>
+              </label>
+              <input type="text" id="lab-busca-pedido-recusa" oninput="filtrarCheckboxesPedidosRecusa_Lab()" placeholder="🔍 Filtrar pedido..." style="height: 36px; padding: 0 10px; margin-bottom: 6px; border-radius: 6px; font-size: 13px !important;">
+              <div id="lab-lista-pedidos-recusa" style="max-height: 140px; overflow-y: auto; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
+                <!-- Checkboxes populados dinamicamente -->
               </div>
             </div>
 
@@ -6099,6 +6106,9 @@ function limparCamposRecusa_Lab() {
   if (document.getElementById("lab-recusa-motivo")) document.getElementById("lab-recusa-motivo").value = "";
   if (document.getElementById("lab-recusa-detalhes")) document.getElementById("lab-recusa-detalhes").value = "";
 
+ const painelPedidos = document.getElementById("painel-pedidos-recusa-lab");
+ if (painelPedidos) painelPedidos.classList.add("hidden");
+	
  const painelColeta = document.getElementById("painel-coleta-direita-lab");
  if (painelColeta) painelColeta.classList.remove("hidden");
 	
@@ -6195,6 +6205,137 @@ function limparCamposRecusa_Lab() {
   }
 }
 
+// =========================================================================
+// 📦 SELEÇÃO DE PEDIDOS NA RECUSA (RETIRADA / FALTAS) - COLUNA E DA BASE_
+// =========================================================================
+
+function motivoExigePedidos_Lab(motivo) {
+  return motivo === "Pedido(s) - Retirada" || motivo === "Pedido(s) - Faltas";
+}
+
+async function aoMudarMotivoRecusa_Lab() {
+  const motivo = (document.getElementById("lab-recusa-motivo")?.value || "").trim();
+  const painel = document.getElementById("painel-pedidos-recusa-lab");
+  const container = document.getElementById("lab-lista-pedidos-recusa");
+  const buscaInput = document.getElementById("lab-busca-pedido-recusa");
+
+  if (!painel || !container) return;
+
+  if (!motivoExigePedidos_Lab(motivo)) {
+    painel.classList.add("hidden");
+    container.innerHTML = "";
+    if (buscaInput) buscaInput.value = "";
+    return;
+  }
+
+  painel.classList.remove("hidden");
+  if (buscaInput) buscaInput.value = "";
+  container.innerHTML = '<div style="font-size: 12px; color: #666; font-style: italic;">⏳ Buscando pedidos do romaneio...</div>';
+
+  const romaneioVal = document.getElementById("romaneio").value;
+  try {
+    const res = await fetch(`${urlSheets}?action=getPedidosBaseAuditoriaLab&romaneio=${encodeURIComponent(romaneioVal)}`);
+    const data = await res.json();
+
+    if (data && data.success && Array.isArray(data.itens) && data.itens.length > 0) {
+      container.innerHTML = data.itens.map(cod => `
+        <label class="item-pedido-recusa-lab" style="display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: #222; text-transform: none; cursor: pointer; padding: 3px 4px; border-bottom: 1px solid #f1f1f1;">
+          <input type="checkbox" name="lab_chk_pedido_recusa" value="${cod}" style="width: 18px; height: 18px; margin: 0; accent-color: #e63946; cursor: pointer;">
+          <span style="font-family: monospace; font-weight: bold;">${cod}</span>
+        </label>
+      `).join("");
+    } else {
+      container.innerHTML = '<div style="font-size: 12px; color: #e63946;">⚠️ Nenhum pedido encontrado na aba Base_' + romaneioVal + '.</div>';
+    }
+  } catch (err) {
+    container.innerHTML = '<div style="font-size: 12px; color: #e63946;">❌ Erro ao carregar pedidos.</div>';
+  }
+}
+
+function filtrarCheckboxesPedidosRecusa_Lab() {
+  const termo = (document.getElementById("lab-busca-pedido-recusa")?.value || "").trim().toLowerCase();
+  document.querySelectorAll(".item-pedido-recusa-lab").forEach(row => {
+    const texto = row.innerText.toLowerCase();
+    row.style.display = texto.includes(termo) ? "flex" : "none";
+  });
+}
+
+// Sobrescreve salvarOcorrenciaRecusa_Lab para validar e enviar os pedidos selecionados
+async function salvarOcorrenciaRecusa_Lab() {
+  if (salvandoRecusaLab) return;
+
+  const romaneioVal = document.getElementById("romaneio").value;
+  const tokenDev = (document.getElementById("lab-recusa-token")?.value || "").trim();
+  const motivo = (document.getElementById("lab-recusa-motivo")?.value || "").trim();
+  const detalhes = (document.getElementById("lab-recusa-detalhes")?.value || "").trim();
+  const btn = document.getElementById("btnSalvarOcorrenciaLab");
+
+  if (!romaneioVal) return alert("⚠️ Nenhum romaneio ativo.");
+  if (!tokenDev) return alert("⚠️ Informe o Token de Devolução solicitado ao Operador Logístico.");
+  if (!motivo) return alert("⚠️ Selecione o Motivo da inconsistência.");
+
+  // Valida seleção obrigatória de pedidos se for Retirada ou Faltas
+  let pedidosSelecionados = [];
+  if (motivoExigePedidos_Lab(motivo)) {
+    document.querySelectorAll('input[name="lab_chk_pedido_recusa"]:checked').forEach(cb => {
+      if (cb.value) pedidosSelecionados.push(cb.value.trim());
+    });
+    if (pedidosSelecionados.length === 0) {
+      return alert("⚠️ Selecione ao menos 1 Pedido com pendência na lista acima!");
+    }
+  }
+
+  const erroDetalhes = validarTextoDetalhes_Lab(detalhes);
+  if (erroDetalhes) return alert(erroDetalhes);
+
+  salvandoRecusaLab = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Salvando Ocorrencia...';
+  }
+
+  const payload = {
+    action: "salvarRecusaAuditoriaLab",
+    romaneio: romaneioVal,
+    usuario: document.getElementById("usuario").value,
+    token_dev: tokenDev,
+    motivo: motivo,
+    detalhes: detalhes,
+    pedidos_afetados: pedidosSelecionados.join(", ") // 👈 Enviado para gravação na Coluna L
+  };
+
+  const formParams = new URLSearchParams();
+  Object.keys(payload).forEach(k => formParams.append(k, payload[k]));
+
+  try {
+    const response = await fetch(urlSheets, {
+      method: "POST",
+      body: formParams,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }
+    });
+    const result = await response.json();
+
+    if (result && result.success) {
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("⏸️ " + (result.message || "Ocorrência registrada com sucesso!"));
+
+      limparCamposRecusa_Lab();
+      resetarAuditoria_Lab(true);
+      await carregarDadosIniciais_Lab();
+    } else {
+      throw new Error(result.error || "Falha ao validar Token ou gravar ocorrência.");
+    }
+  } catch (err) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("❌ Erro: " + err.message);
+  } finally {
+    salvandoRecusaLab = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = "💾 Salvar Ocorrencia";
+    }
+  }
+}
 
 	  
 </script>
