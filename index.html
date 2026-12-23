@@ -929,15 +929,23 @@
 	      </div>
 	    </div>
 	
-	    <!-- Botão de Destaque: Detalhes do Romaneio -->
-	    <div style="margin: 10px 0 16px 0;">
+	    <!-- Botões de Ação Rápida Pós-Token: Detalhes + Ocorrência Operacional -->
+	    <div style="margin: 10px 0 16px 0; display: flex; flex-wrap: wrap; gap: 10px;">
 	      <a id="lnkDetalhesRomaneio" href="javascript:void(0);" onclick="abrirModalDetalhesRomaneio()"
 	         style="display: none; background: #f3e8ff; color: #660099; border: 1.5px solid #8A05BE; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 6px rgba(138, 5, 190, 0.15); letter-spacing: 0.3px; transition: all 0.2s ease;"
 	         onmouseover="this.style.background='#8A05BE'; this.style.color='#ffffff';"
 	         onmouseout="this.style.background='#f3e8ff'; this.style.color='#660099';">
-	        🔎 Detalhes do Romaneio (Pedidos x Volumes)
+	        🔎 Dados do Romaneio (Pedidos x Volumes)
+	      </a>
+	
+	      <a id="btnAbrirOcorrenciaMenorLab" href="javascript:void(0);" onclick="abrirModalOcorrenciaMenor_Lab()"
+	         style="display: none; background: #fff8e6; color: #b45309; border: 1.5px solid #f59e0b; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 6px rgba(245, 158, 11, 0.15); letter-spacing: 0.3px; transition: all 0.2s ease;"
+	         onmouseover="this.style.background='#f59e0b'; this.style.color='#ffffff';"
+	         onmouseout="this.style.background='#fff8e6'; this.style.color='#b45309';">
+	        📝 Registrar Ocorrência / Reagendamento
 	      </a>
 	    </div>
+
 	
 	    <!-- 2. RESUMO DO ROMANEIO (4 Cards em linha no Desktop / 2x2 no Mobile) -->
 	    <div class="lab-grid-resumo-4">
@@ -6350,6 +6358,124 @@ async function salvarOcorrenciaRecusa_Lab() {
   }
 }
 
+// =========================================================================
+// 📝 OCORRÊNCIA MENOR / REAGENDAMENTO (SEM BLOQUEAR ROMANEIO)
+// =========================================================================
+
+// Garante exibição do botão junto com o link Detalhes ao desbloquear o romaneio
+const _origAtualizarDadosExtrasLab = atualizarDadosExtras_Lab;
+atualizarDadosExtras_Lab = async function() {
+  await _origAtualizarDadosExtrasLab();
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+  const btnOcMenor = document.getElementById("btnAbrirOcorrenciaMenorLab");
+  if (btnOcMenor && blocoLab && !blocoLab.classList.contains("hidden")) {
+    btnOcMenor.style.display = "inline-block";
+  }
+};
+
+// Garante ocultação do botão no reset da interface
+const _origResetarAuditoriaLab = resetarAuditoria_Lab;
+resetarAuditoria_Lab = function(limparSelectRomaneio = true) {
+  const btnOcMenor = document.getElementById("btnAbrirOcorrenciaMenorLab");
+  if (btnOcMenor) btnOcMenor.style.display = "none";
+  _origResetarAuditoriaLab(limparSelectRomaneio);
+};
+
+function abrirModalOcorrenciaMenor_Lab() {
+  const romaneioVal = document.getElementById("romaneio")?.value || "";
+  if (!romaneioVal) return alert("⚠️ Selecione e valide um romaneio primeiro!");
+
+  const titulo = document.getElementById("tituloModalOcMenorLab");
+  if (titulo) titulo.innerText = `📝 Ocorrência — Romaneio ${romaneioVal}`;
+
+  // Pré-preenche calendário com a data de hoje
+  const inputData = document.getElementById("lab-oc-menor-data");
+  if (inputData) {
+    const hoje = new Date();
+    const yyyy = hoje.getFullYear();
+    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dd = String(hoje.getDate()).padStart(2, '0');
+    inputData.value = `${yyyy}-${mm}-${dd}`;
+  }
+
+  if (document.getElementById("lab-oc-menor-situacao")) document.getElementById("lab-oc-menor-situacao").value = "";
+  if (document.getElementById("lab-oc-menor-detalhes")) document.getElementById("lab-oc-menor-detalhes").value = "";
+
+  const modal = document.getElementById("modalOcorrenciaMenorLab");
+  if (modal) modal.style.display = "flex";
+}
+
+function fecharModalOcorrenciaMenor_Lab() {
+  const modal = document.getElementById("modalOcorrenciaMenorLab");
+  if (modal) modal.style.display = "none";
+}
+
+let salvandoOcMenorLab = false;
+
+async function salvarOcorrenciaMenor_Lab() {
+  if (salvandoOcMenorLab) return;
+
+  const romaneioVal = document.getElementById("romaneio").value;
+  const dataRaw = document.getElementById("lab-oc-menor-data").value;
+  const situacao = (document.getElementById("lab-oc-menor-situacao")?.value || "").trim();
+  const detalhes = (document.getElementById("lab-oc-menor-detalhes")?.value || "").trim();
+  const btn = document.getElementById("btnSalvarOcMenorLab");
+
+  if (!romaneioVal) return alert("⚠️ Nenhum romaneio ativo.");
+  if (!dataRaw) return alert("⚠️ Selecione a Data de Referência no calendário.");
+  if (!situacao) return alert("⚠️ Selecione a Situação Logística.");
+  if (detalhes.length < 10) return alert("⚠️ Descreva os detalhes da ocorrência (mínimo 10 caracteres).");
+
+  const partesData = dataRaw.split("-");
+  const dataBR = partesData.length === 3 ? `${partesData[2]}/${partesData[1]}/${partesData[0]}` : dataRaw;
+
+  salvandoOcMenorLab = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Salvando...';
+  }
+
+  const payload = {
+    action: "salvarOcorrenciaMenorLab",
+    romaneio: romaneioVal,
+    usuario: document.getElementById("usuario").value,
+    data_ref: dataBR,
+    situacao: situacao,
+    detalhes: detalhes
+  };
+
+  const formParams = new URLSearchParams();
+  Object.keys(payload).forEach(k => formParams.append(k, payload[k]));
+
+  try {
+    const response = await fetch(urlSheets, {
+      method: "POST",
+      body: formParams,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }
+    });
+    const result = await response.json();
+
+    if (result && result.success) {
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("✅ " + (result.message || "Ocorrência registrada com sucesso!"));
+      fecharModalOcorrenciaMenor_Lab();
+      resetarAuditoria_Lab(true);
+      await carregarDadosIniciais_Lab();
+    } else {
+      throw new Error(result.error || "Falha ao registrar ocorrência.");
+    }
+  } catch (err) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("❌ Erro: " + err.message);
+  } finally {
+    salvandoOcMenorLab = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = "💾 Salvar e Encerrar";
+    }
+  }
+}
+
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
@@ -6487,6 +6613,46 @@ async function salvarOcorrenciaRecusa_Lab() {
       <button type="button" onclick="fecharPreview_Lab()" style="background: #e63946; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-weight: bold; font-size: 12px; cursor: pointer;">✕ Fechar</button>
     </div>
     <div id="conteudoPreviewLab" style="flex: 1; overflow: auto; display: block; text-align: center; padding: 12px; background: #2a2a2a; min-height: 300px; touch-action: pinch-zoom;">
+    </div>
+  </div>
+</div>
+
+<!-- 🧪 MODAL DE OCORRÊNCIA MENOR / REAGENDAMENTO (DOCA) -->
+<div id="modalOcorrenciaMenorLab" onclick="fecharModalOcorrenciaMenor_Lab()" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 100001; justify-content: center; align-items: center; padding: 12px; box-sizing: border-box;">
+  <div onclick="event.stopPropagation()" style="background: #ffffff; width: 100%; max-width: 480px; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); font-family: inherit;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f59e0b; padding-bottom: 10px; margin-bottom: 16px;">
+      <h3 id="tituloModalOcMenorLab" style="margin: 0; color: #b45309; font-size: 17px;">📝 Ocorrência Operacional</h3>
+      <button type="button" onclick="fecharModalOcorrenciaMenor_Lab()" style="background: #f5f5f5; border: none; color: #555; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer;">&times;</button>
+    </div>
+
+    <div class="grid-info" style="margin-bottom: 12px;">
+      <div>
+        <label style="color: #b45309;">Data Referência / Coleta <span style="color: var(--error);">*</span></label>
+        <input type="date" id="lab-oc-menor-data" style="margin-bottom: 0;">
+      </div>
+      <div>
+        <label style="color: #b45309;">Situação Logística <span style="color: var(--error);">*</span></label>
+        <select id="lab-oc-menor-situacao" style="margin-bottom: 0;">
+          <option value="">Selecione...</option>
+          <option value="Coleta reagendada">Coleta reagendada</option>
+          <option value="Coleta não realizada (No-Show)">Coleta não realizada (No-Show)</option>
+          <option value="Atraso na janela de doca">Atraso na janela de doca</option>
+          <option value="Veículo incompatível / Sem espaço">Veículo incompatível / Sem espaço</option>
+          <option value="Motorista sem documentação / EPI">Motorista sem documentação / EPI</option>
+          <option value="Aguardando janela de expedição">Aguardando janela de expedição</option>
+          <option value="Outra ocorrência operacional">Outra ocorrência operacional</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <label style="color: #b45309;">Detalhes da Ocorrência <span style="color: var(--error);">*</span></label>
+      <textarea id="lab-oc-menor-detalhes" rows="3" placeholder="Descreva os detalhes do ocorrido (mínimo 10 caracteres)..." style="width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 14px; font-family: inherit; box-sizing: border-box;"></textarea>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <button type="button" onclick="fecharModalOcorrenciaMenor_Lab()" style="flex: 1; height: 46px; background: #e0e0e0; color: #333; border: none; border-radius: 23px; font-weight: bold; cursor: pointer;">Cancelar</button>
+      <button type="button" id="btnSalvarOcMenorLab" onclick="salvarOcorrenciaMenor_Lab()" style="flex: 2; height: 46px; background: #f59e0b; color: white; border: none; border-radius: 23px; font-weight: bold; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center;">💾 Salvar e Encerrar</button>
     </div>
   </div>
 </div>
