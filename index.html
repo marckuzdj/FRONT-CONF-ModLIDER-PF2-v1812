@@ -6613,20 +6613,32 @@ function camuflarTokensNoTexto_Lab(textoBruto) {
     .replace(/\b(token[a-z0-9_]*)\s+([a-z0-9]{4,8})\b/gi, "$1 *****");
 }
 
-function renderizarTimelineHistorico_Lab(textoColunaL) {
+function renderizarTimelineHistorico_Lab(textoColunaL, dataColunaQ = "") {
   const container = document.getElementById("lista-timeline-historico-lab");
   const badge = document.getElementById("badge-qtd-logs-lab");
   if (!container) return;
 
   const bruto = (textoColunaL || "").toString().trim();
-  if (!bruto) {
-    if (badge) badge.textContent = "0 registros";
-    container.innerHTML = '<p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 0;">Nenhum registro histórico para este romaneio.</p>';
-    return;
+  const dtQ = (dataColunaQ || "").toString().trim();
+
+  const eventos = [];
+
+  // 🎯 1. Sempre inicia a timeline com o registro de importação da Coluna Q (se disponível)
+  if (dtQ) {
+    eventos.push(`[${dtQ}] Romaneio Importado`);
   }
 
-  // Quebra as linhas pelo delimitador "|" (pipe) e limpa espaços vazios
-  const eventos = bruto.split("|").map(item => item.trim()).filter(Boolean);
+  // 🎯 2. Adiciona todos os eventos delimitados por "|" da Coluna L logo em seguida
+  if (bruto) {
+    const eventosColunaL = bruto.split("|").map(item => item.trim()).filter(Boolean);
+    eventos.push(...eventosColunaL);
+  }
+
+  if (eventos.length === 0) {
+    if (badge) badge.textContent = "0 registros";
+    container.innerHTML = '<p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 0;">Aguardando seleção do romaneio...</p>';
+    return;
+  }
 
   if (badge) {
     badge.textContent = `${eventos.length} registro${eventos.length !== 1 ? "s" : ""}`;
@@ -6662,7 +6674,6 @@ function renderizarTimelineHistorico_Lab(textoColunaL) {
   }).join("");
 }
 
-// Hook automático: Popula a timeline assim que o romaneio é desbloqueado pelo Token e limpa no reset
 const _origAtualizarDadosTimeline = atualizarDadosExtras_Lab;
 atualizarDadosExtras_Lab = async function() {
   await _origAtualizarDadosTimeline();
@@ -6670,7 +6681,10 @@ atualizarDadosExtras_Lab = async function() {
   const blocoLab = document.getElementById("bloco-auditoria-lab");
   if (selectedId && blocoLab && !blocoLab.classList.contains("hidden")) {
     const info = dadosCompletos.find(r => r.Romaneio === selectedId);
-    renderizarTimelineHistorico_Lab(info ? info.Intercorrencia : "");
+    renderizarTimelineHistorico_Lab(
+      info ? info.Intercorrencia : "",
+      info ? info.DataImportacaoQ : ""
+    );
   }
 };
 
