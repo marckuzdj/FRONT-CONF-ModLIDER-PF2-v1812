@@ -1043,18 +1043,34 @@
           <div style="background: #f8f5fc; border: 1px solid #d8b4fe; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
             <input type="checkbox" id="lab-chk-conferencia" onchange="alternarCheckboxesAuditoria_Lab('sim')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #2b9348; cursor: pointer; flex-shrink: 0;">
             <label for="lab-chk-conferencia" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
-              <strong style="color: #2b9348; font-weight: 800; text-transform: uppercase;">SIM</strong>, documentação e carga estão em acordo.
+              <strong style="color: #2b9348; font-weight: 800; text-transform: uppercase;">SIM</strong>, documentação e carga estão de acordo.
             </label>
           </div>
 
           <!-- Opção 2: Recusa / Inconsistência (NÃO) -->
-          <div style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
+          <div style="background: #fff5f5; border: 1px solid #feb2b2; border-radius: 12px; padding: 16px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 12px;">
             <input type="checkbox" id="lab-chk-recusa" onchange="alternarCheckboxesAuditoria_Lab('nao')" style="width: 24px; height: 24px; margin: 2px 0 0 0; accent-color: #e63946; cursor: pointer; flex-shrink: 0;">
             <label for="lab-chk-recusa" style="font-size: 13px; color: #333; text-transform: none; font-weight: 600; margin: 0; cursor: pointer; line-height: 1.4;">
-              <strong style="color: #e63946; font-weight: 800; text-transform: uppercase;">NÃO</strong>, o romaneio está em desacordo.
+              <strong style="color: #e63946; font-weight: 800; text-transform: uppercase;">NÃO</strong>, documentação e carga com inconsistência(s).
             </label>
           </div>
+
+          <!-- 📜 TIMELINE / HISTÓRICO DO ROMANEIO (COLUNA L COM TOKENS CAMUFLADOS) -->
+          <div id="bloco-timeline-historico-lab" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px;">
+              <span style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">
+                📜 Histórico do Romaneio
+              </span>
+              <span id="badge-qtd-logs-lab" style="background: #e2e8f0; color: #475569; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px;">
+                0 registros
+              </span>
+            </div>
+            <div id="lista-timeline-historico-lab" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+              <p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 0;">Nenhum registro histórico para este romaneio.</p>
+            </div>
+          </div>
         </div>
+
 
         <!-- COLUNA DIREITA DINÂMICA: Alterna entre Coleta 100% (SIM) e Recusa/Retificação (NÃO) -->
         <div>
@@ -6580,6 +6596,88 @@ resetarAuditoria_Lab = function(limparSelectRomaneio = true) {
     alternarEstadoBuscaRomaneio_Lab(false, true);
   }
   _origResetarAuditoriaParaBusca(limparSelectRomaneio);
+};
+
+// =========================================================================
+// 📜 TIMELINE HISTÓRICA DO ROMANEIO (COLUNA L) COM CAMUFLAGEM DE TOKENS
+// =========================================================================
+
+function camuflarTokensNoTexto_Lab(textoBruto) {
+  if (!textoBruto) return "";
+  return textoBruto
+    // Mascarar padrões como: TokenDev gerado: '37488' ou Token: "12345"
+    .replace(/(token[a-z0-9_\s]*[:=]\s*['"]?)([a-z0-9]{3,10})(['"]?)/gi, "$1*****$3")
+    // Mascarar padrões entre colchetes como: [Token Dev: 37488] ou [Token3: 12345]
+    .replace(/(\[\s*token[^\]:]*:\s*)([^\]]+)(\])/gi, "$1*****$3")
+    // Mascarar qualquer sequência numérica de 4 a 6 dígitos imediatamente após a palavra TOKEN
+    .replace(/\b(token[a-z0-9_]*)\s+([a-z0-9]{4,8})\b/gi, "$1 *****");
+}
+
+function renderizarTimelineHistorico_Lab(textoColunaL) {
+  const container = document.getElementById("lista-timeline-historico-lab");
+  const badge = document.getElementById("badge-qtd-logs-lab");
+  if (!container) return;
+
+  const bruto = (textoColunaL || "").toString().trim();
+  if (!bruto) {
+    if (badge) badge.textContent = "0 registros";
+    container.innerHTML = '<p style="font-size: 12px; color: #94a3b8; font-style: italic; margin: 0;">Nenhum registro histórico para este romaneio.</p>';
+    return;
+  }
+
+  // Quebra as linhas pelo delimitador "|" (pipe) e limpa espaços vazios
+  const eventos = bruto.split("|").map(item => item.trim()).filter(Boolean);
+
+  if (badge) {
+    badge.textContent = `${eventos.length} registro${eventos.length !== 1 ? "s" : ""}`;
+  }
+
+  // Exibe do mais recente para o mais antigo (reverse) ou na ordem cronológica
+  container.innerHTML = eventos.map((ev, idx) => {
+    const evSeguro = camuflarTokensNoTexto_Lab(ev)
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    // Destaque visual sutil conforme o tipo de registro
+    const evUpper = ev.toUpperCase();
+    let corBorda = "#8A05BE"; // Roxo padrão
+    let corFundo = "#ffffff";
+
+    if (evUpper.includes("BLOQUEADO_AUDITORIA") || evUpper.includes("RECUSA")) {
+      corBorda = "#e63946"; // Vermelho para recusa/bloqueio
+      corFundo = "#fff5f5";
+    } else if (evUpper.includes("TRATATIVA") || evUpper.includes("ALTERADA") || evUpper.includes("EXCLUÍDO")) {
+      corBorda = "#2b9348"; // Verde para ação do Operador
+      corFundo = "#f0fdf4";
+    } else if (evUpper.includes("REAGENDADA") || evUpper.includes("OCORRÊNCIA DOCA")) {
+      corBorda = "#f59e0b"; // Laranja para ocorrência operacional
+      corFundo = "#fffbeb";
+    }
+
+    return `
+      <div style="background: ${corFundo}; border-left: 3px solid ${corBorda}; border-radius: 6px; padding: 8px 10px; font-size: 11.5px; color: #334155; line-height: 1.4; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+        <span style="font-weight: 700; color: #64748b; margin-right: 4px;">#${idx + 1}</span> ${evSeguro}
+      </div>
+    `;
+  }).join("");
+}
+
+// Hook automático: Popula a timeline assim que o romaneio é desbloqueado pelo Token e limpa no reset
+const _origAtualizarDadosTimeline = atualizarDadosExtras_Lab;
+atualizarDadosExtras_Lab = async function() {
+  await _origAtualizarDadosTimeline();
+  const selectedId = document.getElementById("romaneio")?.value;
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+  if (selectedId && blocoLab && !blocoLab.classList.contains("hidden")) {
+    const info = dadosCompletos.find(r => r.Romaneio === selectedId);
+    renderizarTimelineHistorico_Lab(info ? info.Intercorrencia : "");
+  }
+};
+
+const _origResetarTimeline = resetarAuditoria_Lab;
+resetarAuditoria_Lab = function(limparSelectRomaneio = true) {
+  renderizarTimelineHistorico_Lab("");
+  _origResetarTimeline(limparSelectRomaneio);
 };
 
 	  
