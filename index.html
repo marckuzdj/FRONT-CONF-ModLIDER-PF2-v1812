@@ -6886,11 +6886,17 @@ finalizarAuditoria_Lab = async function() {
     return alert("⚠️ Selecione a Hora e o Minuto da coleta.");
   }
 
-  const partesDt = dataColetaRaw.split("-");
-  const dataColetaBR = (partesDt.length === 3 ? `${partesDt[2]}/${partesDt[1]}/${partesDt[0]}` : dataColetaRaw) + ` ${selHora.value}:${selMin.value}`;
-  const ufAtual = document.getElementById("uf").value;
+	const partesDt = dataColetaRaw.split("-");
+	const dataColetaBR = (partesDt.length === 3 ? `${partesDt[2]}/${partesDt[1]}/${partesDt[0]}` : dataColetaRaw) + ` ${selHora.value}:${selMin.value}`;
+	const ufAtual = (typeof UF_SELECIONADA_CONF !== "undefined" && UF_SELECIONADA_CONF)
+		  ? UF_SELECIONADA_CONF
+		  : (document.getElementById("selecaoUfConf")?.value || "");
+		
+		if (!ufAtual) {
+		  return alert("⚠️ Sessão da UF não identificada. Recarregue a página e selecione o Estado (UF) novamente.");
+		}
 
-  btn.disabled = true;
+	btn.disabled = true;
 
   try {
     // ETAPA 1: Upload individual de cada página do Romaneio Assinado com Double-Check
