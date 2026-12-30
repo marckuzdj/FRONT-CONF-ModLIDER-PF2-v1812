@@ -6789,6 +6789,191 @@ finalizarAuditoria_Lab = async function() {
   }
 };
 
+
+// =========================================================================
+// 🛡️ MOTOR DE UPLOAD ATÔMICO COM DOUBLE-CHECK E RETOMADA (FRONT-CONF LAB)
+// =========================================================================
+
+// Atualiza a renderização dos cards anexados para mostrar o badge "✅ Salvo no Drive"
+const _origRenderizarListaLab = renderizarListaArquivos_Lab;
+renderizarListaArquivos_Lab = function(tipo) {
+  _origRenderizarListaLab(tipo);
+  const lista = tipo === 'romaneio' ? labArquivosRomaneio : labArquivosEvidencia;
+  const container = document.getElementById(tipo === 'romaneio' ? 'lab-lista-romaneio' : 'lab-lista-evidencia');
+  if (!container || !Array.isArray(lista)) return;
+
+  const cards = container.children;
+  lista.forEach((arq, idx) => {
+    if (arq.salvoNoDrive && cards[idx]) {
+      cards[idx].style.borderColor = "#2b9348";
+      cards[idx].style.backgroundColor = "#f0fdf4";
+      if (!cards[idx].querySelector(".badge-salvo-drive")) {
+        const badge = document.createElement("span");
+        badge.className = "badge-salvo-drive";
+        badge.style.cssText = "font-size: 10px; background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 2px 6px; border-radius: 6px; font-weight: 800; margin-left: auto; white-space: nowrap;";
+        badge.innerText = "✅ Salvo no Drive";
+        cards[idx].insertBefore(badge, cards[idx].lastElementChild);
+      }
+    }
+  });
+};
+
+// Helper: Envia 1 arquivo individual com até 2 re-tentativas automáticas
+async function enviarArquivoIndividualComRetry_Lab(arqObj, tipoUpload, paginaNum, totalPaginas, romaneioVal, ufVal, btnEl) {
+  if (arqObj.salvoNoDrive) return true; // Pula instantaneamente se já foi confirmado no Drive!
+
+  const maxTentativas = 2;
+  for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+    if (btnEl) {
+      const sufixoRetry = tentativa > 1 ? ` (Tentativa ${tentativa}/${maxTentativas})` : "";
+      btnEl.innerHTML = `<div class="spinner"></div> Salvando Pág. ${paginaNum} de ${totalPaginas}${sufixoRetry}...`;
+    }
+
+    const params = new URLSearchParams();
+    params.append("action", "uploadArquivoAuditoriaLab");
+    params.append("romaneio", romaneioVal);
+    params.append("uf", ufVal);
+    params.append("tipo", tipoUpload);
+    params.append("pagina_num", String(paginaNum));
+    params.append("base64", arqObj.base64);
+    params.append("mimeType", arqObj.mimeType || "image/jpeg");
+
+    try {
+      const resp = await fetch(urlSheets, {
+        method: "POST",
+        body: params,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      const data = await resp.json();
+
+      if (data && data.success && Number(data.sizeBytes) > 0) {
+        arqObj.salvoNoDrive = true;
+        arqObj.driveFileId = data.fileId;
+        renderizarListaArquivos_Lab(tipoUpload);
+        return true;
+      } else {
+        throw new Error(data && data.error ? data.error : "Servidor não confirmou gravação física.");
+      }
+    } catch (err) {
+      console.warn(`⚠️ Falha no upload da Pág. ${paginaNum} (Tentativa ${tentativa}):`, err.message);
+      if (tentativa < maxTentativas) {
+        await new Promise(r => setTimeout(r, 1500)); // Aguarda 1.5s antes da próxima tentativa
+      } else {
+        throw new Error(`Falha ao salvar a Página ${paginaNum} no Google Drive (${err.message}).\n\nAs páginas marcadas com "✅ Salvo no Drive" já estão seguras. Verifique o sinal e toque em "Finalizar Auditoria" novamente para reenviar apenas o pendente.`);
+      }
+    }
+  }
+  return false;
+}
+
+// Sobrescreve finalizarAuditoria_Lab com fluxo em 2 etapas (Upload Atômico + Consolidação Leve)
+finalizarAuditoria_Lab = async function() {
+  const romaneioVal = document.getElementById("romaneio").value;
+  const chkConf = document.getElementById("lab-chk-conferencia").checked;
+  const motorista = document.getElementById("lab-motorista").value.trim().toUpperCase();
+  const dataColetaRaw = document.getElementById("lab-data-coleta").value;
+  const selHora = document.getElementById("lab-hora-coleta");
+  const selMin = document.getElementById("lab-minuto-coleta");
+  const obsManual = document.getElementById("lab-obs").value.trim();
+  const btn = document.getElementById("btnFinalizarAuditoriaLab");
+
+  if (!romaneioVal) return alert("⚠️ Nenhum romaneio ativo.");
+  if (!chkConf) return alert("⚠️ Marque a caixa de confirmação física de volumes e caixas.");
+  if (labArquivosRomaneio.length === 0) return alert("⚠️ Anexe ao menos 1 foto ou PDF do Romaneio Assinado.");
+  if (!motorista) return alert("⚠️ Informe o Nome do Motorista.");
+  if (!dataColetaRaw) return alert("⚠️ Selecione a Data da Coleta.");
+  if (!selHora || !selMin || selHora.value === "" || selMin.value === "") {
+    return alert("⚠️ Selecione a Hora e o Minuto da coleta.");
+  }
+
+  const partesDt = dataColetaRaw.split("-");
+  const dataColetaBR = (partesDt.length === 3 ? `${partesDt[2]}/${partesDt[1]}/${partesDt[0]}` : dataColetaRaw) + ` ${selHora.value}:${selMin.value}`;
+  const ufAtual = document.getElementById("uf").value;
+
+  btn.disabled = true;
+
+  try {
+    // ETAPA 1: Upload individual de cada página do Romaneio Assinado com Double-Check
+    for (let i = 0; i < labArquivosRomaneio.length; i++) {
+      await enviarArquivoIndividualComRetry_Lab(
+        labArquivosRomaneio[i],
+        "romaneio",
+        i + 1,
+        labArquivosRomaneio.length,
+        romaneioVal,
+        ufAtual,
+        btn
+      );
+    }
+
+    // ETAPA 2: Upload individual das Evidências (se houver)
+    for (let j = 0; j < labArquivosEvidencia.length; j++) {
+      await enviarArquivoIndividualComRetry_Lab(
+        labArquivosEvidencia[j],
+        "evidencia",
+        j + 1,
+        labArquivosEvidencia.length,
+        romaneioVal,
+        ufAtual,
+        btn
+      );
+    }
+
+    // ETAPA 3: Captura GPS e consolida metadados + Double-Check final na planilha
+    btn.innerHTML = '<div class="spinner"></div> Validando pasta e finalizando...';
+
+    let geoStr = "0,0";
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject("Sem GPS");
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 6000 });
+      });
+      geoStr = `${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)} (±${Math.round(pos.coords.accuracy)}m)`;
+    } catch (e) {}
+
+    const payloadFinal = {
+      action: "finalizarAuditoriaLab",
+      romaneio: romaneioVal,
+      usuario: document.getElementById("usuario").value,
+      uf: ufAtual,
+      motorista: motorista,
+      data_coleta: dataColetaBR,
+      obs_manual: obsManual,
+      geo: geoStr,
+      qtd_romaneio_esperada: String(labArquivosRomaneio.length),
+      qtd_evidencia_esperada: String(labArquivosEvidencia.length),
+      arquivos_romaneio: "[]", // Já foram enviados e verificados na Etapa 1!
+      arquivos_evidencia: "[]" // Já foram enviados e verificados na Etapa 2!
+    };
+
+    const formParams = new URLSearchParams();
+    Object.keys(payloadFinal).forEach(k => formParams.append(k, payloadFinal[k]));
+
+    const response = await fetch(urlSheets, {
+      method: "POST",
+      body: formParams,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }
+    });
+    const result = await response.json();
+
+    if (result && result.success) {
+      if (typeof tocarBeep === 'function') tocarBeep('sucesso');
+      alert("✅ " + (result.message || "Auditoria 100% concluída e arquivos validados no Drive!"));
+      resetarAuditoria_Lab(true);
+      await carregarDadosIniciais_Lab();
+    } else {
+      throw new Error(result.error || "Falha na validação final da pasta no Drive.");
+    }
+  } catch (err) {
+    if (typeof tocarBeep === 'function') tocarBeep('erro');
+    alert("⚠️ Atenção:\n\n" + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "✅ Finalizar Auditoria";
+  }
+};
+
+
 	  
 </script>
 <!-- MODAL DE DETALHES RESPONSIVO EM CAMADA ISOLADA -->
