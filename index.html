@@ -1076,14 +1076,27 @@
         <div>
           <!-- MODO 1 (PADRÃO / SIM): Motorista, Data da Coleta, Observações, Upload Romaneio e Botão Finalizar -->
           <div id="painel-coleta-direita-lab">
+            <div style="margin-bottom: 12px;">
+              <label>Nome do Motorista <span style="color: var(--error);">*</span></label>
+              <input type="text" id="lab-motorista" placeholder="Nome completo..." style="margin-bottom: 0; text-transform: uppercase;">
+            </div>
+
             <div class="grid-info" style="margin-bottom: 12px;">
-              <div>
-                <label>Nome do Motorista <span style="color: var(--error);">*</span></label>
-                <input type="text" id="lab-motorista" placeholder="Nome completo..." style="margin-bottom: 0; text-transform: uppercase;">
-              </div>
               <div>
                 <label>Data da Coleta <span style="color: var(--error);">*</span></label>
                 <input type="date" id="lab-data-coleta" style="margin-bottom: 0;">
+              </div>
+              <div>
+                <label>Hora da Coleta (HH:MM) <span style="color: var(--error);">*</span></label>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <select id="lab-hora-coleta" style="flex: 1; margin-bottom: 0; text-align: center; font-weight: bold;">
+                    <!-- Populado via JS 00..23 -->
+                  </select>
+                  <span style="font-weight: 800; color: var(--nu-purple); font-size: 16px;">:</span>
+                  <select id="lab-minuto-coleta" style="flex: 1; margin-bottom: 0; text-align: center; font-weight: bold;">
+                    <!-- Populado via JS 00..59 -->
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -6692,6 +6705,88 @@ const _origResetarTimeline = resetarAuditoria_Lab;
 resetarAuditoria_Lab = function(limparSelectRomaneio = true) {
   renderizarTimelineHistorico_Lab("");
   _origResetarTimeline(limparSelectRomaneio);
+};
+
+// =========================================================================
+// 🕒 COMBOS DE HORA (00-23) E MINUTO (00-59) DA COLETA (LAB)
+// =========================================================================
+
+function inicializarCombosHoraColeta_Lab() {
+  const selHora = document.getElementById("lab-hora-coleta");
+  const selMin = document.getElementById("lab-minuto-coleta");
+  if (!selHora || !selMin) return;
+
+  if (selHora.options.length === 0) {
+    for (let h = 0; h <= 23; h++) {
+      const hh = String(h).padStart(2, "0");
+      selHora.add(new Option(hh, hh));
+    }
+  }
+  if (selMin.options.length === 0) {
+    for (let m = 0; m <= 59; m++) {
+      const mm = String(m).padStart(2, "0");
+      selMin.add(new Option(mm, mm));
+    }
+  }
+
+  const agora = new Date();
+  selHora.value = String(agora.getHours()).padStart(2, "0");
+  selMin.value = String(agora.getMinutes()).padStart(2, "0");
+}
+
+// 1. Preenche hora/minuto atuais automaticamente ao desbloquear o romaneio
+const _origAtualizarDadosHora = atualizarDadosExtras_Lab;
+atualizarDadosExtras_Lab = async function() {
+  await _origAtualizarDadosHora();
+  const blocoLab = document.getElementById("bloco-auditoria-lab");
+  if (blocoLab && !blocoLab.classList.contains("hidden")) {
+    inicializarCombosHoraColeta_Lab();
+  }
+};
+
+// 2. Bloqueia/desbloqueia os combos HH e MM junto com os demais campos de coleta
+const _origBloqueioColetaHora = alternarBloqueioCamposColeta_Lab;
+alternarBloqueioCamposColeta_Lab = function(bloquear) {
+  _origBloqueioColetaHora(bloquear);
+  ["lab-hora-coleta", "lab-minuto-coleta"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.disabled = bloquear;
+      el.style.backgroundColor = bloquear ? "#e9ecef" : "#ffffff";
+      el.style.cursor = bloquear ? "not-allowed" : "pointer";
+    }
+  });
+};
+
+// 3. Intercepta finalizarAuditoria_Lab para validar HH:MM e enviar data_coleta = "DD/MM/YYYY HH:MM"
+const _origFinalizarAuditoriaHora = finalizarAuditoria_Lab;
+finalizarAuditoria_Lab = async function() {
+  const inputData = document.getElementById("lab-data-coleta");
+  const selHora = document.getElementById("lab-hora-coleta");
+  const selMin = document.getElementById("lab-minuto-coleta");
+
+  if (!selHora || !selMin || selHora.value === "" || selMin.value === "") {
+    return alert("⚠️ Selecione a Hora e o Minuto da coleta.");
+  }
+
+  // Intercepta temporariamente o fetch para anexar " HH:MM" ao campo data_coleta sem alterar o backend!
+  const horaFormatada = `${selHora.value}:${selMin.value}`;
+  const _origFetch = window.fetch;
+  window.fetch = function(url, options) {
+    if (options && options.body instanceof URLSearchParams && options.body.get("action") === "finalizarAuditoriaLab") {
+      const dtAtual = options.body.get("data_coleta") || "";
+      if (dtAtual && !dtAtual.includes(":")) {
+        options.body.set("data_coleta", `${dtAtual} ${horaFormatada}`);
+      }
+    }
+    return _origFetch.apply(this, arguments);
+  };
+
+  try {
+    await _origFinalizarAuditoriaHora();
+  } finally {
+    window.fetch = _origFetch;
+  }
 };
 
 	  
